@@ -293,7 +293,7 @@ async function savePin(clear = false) {
       </div>
 
       <p v-else class="text-xs text-[var(--text-secondary)] leading-relaxed">
-        Для AI-функций добавьте бесплатный ключ Groq (`AI_API_KEY`) в `.env` на сервере.
+        Для AI-функций добавьте бесплатный ключ Groq (<code>AI_API_KEY</code>) в <code>.env</code> на сервере.
       </p>
     </section>
   </div>

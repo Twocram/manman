@@ -192,7 +192,7 @@ watch(
           v-if="aiStatus && !aiStatus.configured"
           class="rounded-2xl bg-[var(--amber-soft)] text-[var(--amber)] p-4 text-xs leading-relaxed"
         >
-          На сервере ещё не задан ключ Groq (`AI_API_KEY` в `.env`). Как только ключ будет добавлен, распознавание фото заработает сразу!
+          На сервере ещё не задан ключ Groq (<code>AI_API_KEY</code> в <code>.env</code>). Как только ключ будет добавлен, распознавание фото заработает сразу!
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
