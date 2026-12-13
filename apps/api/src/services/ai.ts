@@ -1,5 +1,7 @@
 import { db } from '../db/schema';
 
+export type AiFeature = 'photo_scan' | 'enrich' | 'explain' | 'pronunciation' | 'chat';
+
 export interface ExtractedWord {
   hanzi: string;
   pinyin: string;
@@ -12,22 +14,66 @@ export interface ExtractedWord {
   alreadyExists?: boolean;
 }
 
+export interface WordExplanation {
+  summary: string;
+  usageTip: string;
+  commonMistake: string;
+  extraExample: {
+    zh: string;
+    pinyin: string;
+    ru: string;
+  };
+  cached?: boolean;
+}
+
+export interface PronunciationResult {
+  transcript: string;
+  matched: boolean;
+  score: number;
+  feedback: string;
+}
+
+export interface AiChatTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface AiChatReply {
+  reply_zh: string;
+  reply_pinyin: string;
+  reply_ru: string;
+  feedback_ru: string | null;
+  suggestions: { zh: string; pinyin: string; ru: string }[];
+}
+
 const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1';
 const DEFAULT_VISION_MODEL = 'qwen/qwen3.8-27b';
-const DEFAULT_DAILY_LIMIT = 20;
+const DEFAULT_CHAT_MODEL = 'qwen/qwen3.8-27b';
+const DEFAULT_WHISPER_MODEL = 'whisper-large-v3-turbo';
 
 export function getAiConfig() {
   const apiKey = (process.env.AI_API_KEY || process.env.GROQ_API_KEY || '').trim();
   const baseUrl = (process.env.AI_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
   const visionModel = (process.env.AI_VISION_MODEL || DEFAULT_VISION_MODEL).trim();
-  const dailyLimit = Math.max(1, Number(process.env.AI_DAILY_LIMIT || DEFAULT_DAILY_LIMIT));
+  const chatModel = (process.env.AI_CHAT_MODEL || visionModel || DEFAULT_CHAT_MODEL).trim();
+  const whisperModel = (process.env.AI_WHISPER_MODEL || DEFAULT_WHISPER_MODEL).trim();
+
+  const limits: Record<AiFeature, number> = {
+    photo_scan: Math.max(1, Number(process.env.AI_DAILY_LIMIT || 20)),
+    enrich: Math.max(1, Number(process.env.AI_ENRICH_LIMIT || 40)),
+    explain: Math.max(1, Number(process.env.AI_EXPLAIN_LIMIT || 40)),
+    pronunciation: Math.max(1, Number(process.env.AI_PRONUNCIATION_LIMIT || 50)),
+    chat: Math.max(1, Number(process.env.AI_CHAT_LIMIT || 50)),
+  };
 
   return {
     configured: apiKey.length > 0,
     apiKey,
     baseUrl,
     visionModel,
-    dailyLimit,
+    chatModel,
+    whisperModel,
+    limits,
   };
 }
 
@@ -35,7 +81,7 @@ function getTodayDateStr(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function getAiQuota(feature = 'photo_scan') {
+export function getAiQuota(feature: AiFeature = 'photo_scan') {
   const cfg = getAiConfig();
   const today = getTodayDateStr();
   const row = db
@@ -45,16 +91,73 @@ export function getAiQuota(feature = 'photo_scan') {
     .get(today, feature);
 
   const usedToday = row?.count ?? 0;
+  const dailyLimit = cfg.limits[feature];
   return {
     configured: cfg.configured,
     model: cfg.visionModel,
-    dailyLimit: cfg.dailyLimit,
+    dailyLimit,
     usedToday,
-    remainingToday: Math.max(0, cfg.dailyLimit - usedToday),
+    remainingToday: Math.max(0, dailyLimit - usedToday),
   };
 }
 
-function incrementAiUsage(feature = 'photo_scan') {
+export function getAllAiQuotas() {
+  const cfg = getAiConfig();
+  const today = getTodayDateStr();
+  const rows = db
+    .query<{ feature: string; count: number }, [string]>(
+      'SELECT feature, count FROM ai_usage WHERE date = ?'
+    )
+    .all(today);
+
+  const usedMap = new Map(rows.map((r) => [r.feature, r.count]));
+  const features = (['photo_scan', 'enrich', 'explain', 'pronunciation', 'chat'] as AiFeature[]).reduce(
+    (acc, f) => {
+      const used = usedMap.get(f) ?? 0;
+      const limit = cfg.limits[f];
+      acc[f] = {
+        usedToday: used,
+        dailyLimit: limit,
+        remainingToday: Math.max(0, limit - used),
+      };
+      return acc;
+    },
+    {} as Record<AiFeature, { usedToday: number; dailyLimit: number; remainingToday: number }>
+  );
+
+  // Backward-compatible top-level fields for photo_scan
+  return {
+    configured: cfg.configured,
+    model: cfg.chatModel,
+    whisperModel: cfg.whisperModel,
+    dailyLimit: features.photo_scan.dailyLimit,
+    usedToday: features.photo_scan.usedToday,
+    remainingToday: features.photo_scan.remainingToday,
+    features,
+  };
+}
+
+function assertAiReady(feature: AiFeature) {
+  const cfg = getAiConfig();
+  if (!cfg.configured) {
+    throw new AiError(
+      'AI_NOT_CONFIGURED',
+      'AI-ключ ещё не настроен на сервере (добавьте AI_API_KEY в .env)',
+      503
+    );
+  }
+  const quota = getAiQuota(feature);
+  if (quota.remainingToday <= 0) {
+    throw new AiError(
+      'AI_LIMIT_REACHED',
+      `Дневной лимит для этой AI-функции исчерпан (${quota.dailyLimit} в день). Завтра лимит обновится!`,
+      429
+    );
+  }
+  return cfg;
+}
+
+function incrementAiUsage(feature: AiFeature) {
   const today = getTodayDateStr();
   db.prepare(
     `
@@ -65,7 +168,52 @@ function incrementAiUsage(feature = 'photo_scan') {
   ).run(today, feature);
 }
 
-const SYSTEM_PROMPT = `You are a warm, accurate Chinese language tutor helping a Russian-speaking beginner learn Mandarin Chinese.
+async function callJsonChatCompletion<T>(
+  messages: unknown[],
+  options: { model: string; maxTokens?: number; temperature?: number; timeoutMs?: number }
+): Promise<T> {
+  const cfg = getAiConfig();
+  const response = await fetch(`${cfg.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: options.model,
+      temperature: options.temperature ?? 0.3,
+      max_tokens: options.maxTokens ?? 1800,
+      response_format: { type: 'json_object' },
+      messages,
+    }),
+    signal: AbortSignal.timeout(options.timeoutMs ?? 30_000),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    console.error('[AI] Chat API error:', response.status, errText.slice(0, 400));
+    if (response.status === 429) {
+      throw new AiError('UPSTREAM_RATE_LIMIT', 'Groq временно ограничил запросы, попробуйте через минуту', 429);
+    }
+    throw new AiError('AI_REQUEST_FAILED', 'Не удалось получить ответ от ИИ, попробуйте ещё раз', 502);
+  }
+
+  const data = (await response.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  const rawContent = data.choices?.[0]?.message?.content?.trim() || '';
+
+  try {
+    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+    return JSON.parse(jsonMatch ? jsonMatch[0] : rawContent) as T;
+  } catch {
+    console.error('[AI] Failed to parse JSON response:', rawContent.slice(0, 400));
+    throw new AiError('AI_PARSE_ERROR', 'ИИ вернул неожиданный ответ, попробуйте ещё раз', 502);
+  }
+}
+
+// ================= 1. PHOTO TO WORDS =================
+const PHOTO_SYSTEM_PROMPT = `You are a warm, accurate Chinese language tutor helping a Russian-speaking beginner learn Mandarin Chinese.
 Analyze the user's photo (it may be a textbook page, vocabulary table, handwritten notes, menu, street sign, or app screenshot) and extract the distinct Chinese words or useful short phrases shown on it.
 
 Rules:
@@ -80,107 +228,38 @@ Rules:
    - "example_zh": 1 very simple beginner sentence using this word in Simplified Chinese
    - "example_pinyin": pinyin with tone marks for example_zh
    - "example_ru": Russian translation of example_zh
-4. Return ONLY valid JSON matching this exact structure:
-{
-  "words": [
-    {
-      "hanzi": "...",
-      "pinyin": "...",
-      "translation": "...",
-      "radicals": "...",
-      "mnemonic": "...",
-      "example_zh": "...",
-      "example_pinyin": "...",
-      "example_ru": "..."
-    }
-  ]
-}
+4. Return ONLY valid JSON: { "words": [ ... ] }.
 If no Chinese characters are visible in the photo, return {"words": []}.`;
 
 export async function extractWordsFromPhoto(imageDataUrl: string): Promise<{
   words: ExtractedWord[];
   quota: ReturnType<typeof getAiQuota>;
 }> {
-  const cfg = getAiConfig();
-  if (!cfg.configured) {
-    throw new AiError(
-      'AI_NOT_CONFIGURED',
-      'AI-ключ ещё не настроен на сервере (добавьте AI_API_KEY в .env)',
-      503
-    );
-  }
-
-  const quota = getAiQuota('photo_scan');
-  if (quota.remainingToday <= 0) {
-    throw new AiError(
-      'AI_LIMIT_REACHED',
-      `Дневной лимит распознавания фото исчерпан (${quota.dailyLimit} в день). Завтра лимит обновится!`,
-      429
-    );
-  }
+  const cfg = assertAiReady('photo_scan');
 
   if (!/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
     throw new AiError('INVALID_IMAGE', 'Нужно изображение в формате JPG, PNG или WebP', 400);
   }
-
-  // ~5 MB base64 cap (~3.7 MB binary, comfortably under Groq's 4 MB base64 image limit)
   if (imageDataUrl.length > 5_200_000) {
     throw new AiError('IMAGE_TOO_LARGE', 'Фото слишком большое — попробуйте другое изображение', 413);
   }
 
-  const response = await fetch(`${cfg.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${cfg.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: cfg.visionModel,
-      temperature: 0.2,
-      max_tokens: 3000,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: 'Извлеки китайские слова с этого фото и верни JSON с пиньинем, переводом на русский, ключами, мнемоникой и простым примером для каждого слова.',
-            },
-            {
-              type: 'image_url',
-              image_url: { url: imageDataUrl },
-            },
-          ],
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(35_000),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text().catch(() => '');
-    console.error('[AI] Vision API error:', response.status, errText.slice(0, 400));
-    if (response.status === 429) {
-      throw new AiError('UPSTREAM_RATE_LIMIT', 'Groq временно ограничил запросы, попробуйте через минуту', 429);
-    }
-    throw new AiError('AI_REQUEST_FAILED', 'Не удалось распознать фото, попробуйте ещё раз', 502);
-  }
-
-  const data = (await response.json()) as {
-    choices?: { message?: { content?: string } }[];
-  };
-  const rawContent = data.choices?.[0]?.message?.content?.trim() || '';
-
-  let parsed: { words?: unknown[] };
-  try {
-    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
-    parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawContent);
-  } catch {
-    console.error('[AI] Failed to parse JSON response:', rawContent.slice(0, 400));
-    throw new AiError('AI_PARSE_ERROR', 'ИИ вернул неожиданный ответ, попробуйте ещё раз', 502);
-  }
+  const parsed = await callJsonChatCompletion<{ words?: unknown[] }>(
+    [
+      { role: 'system', content: PHOTO_SYSTEM_PROMPT },
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: 'Извлеки китайские слова с этого фото и верни JSON с пиньинем, переводом на русский, ключами, мнемоникой и простым примером для каждого слова.',
+          },
+          { type: 'image_url', image_url: { url: imageDataUrl } },
+        ],
+      },
+    ],
+    { model: cfg.visionModel, maxTokens: 3000, temperature: 0.2, timeoutMs: 35_000 }
+  );
 
   const rawWords = Array.isArray(parsed.words) ? parsed.words : [];
   const seen = new Set<string>();
@@ -193,7 +272,6 @@ export async function extractWordsFromPhoto(imageDataUrl: string): Promise<{
     const pinyin = String(obj.pinyin ?? '').trim();
     const translation = String(obj.translation ?? '').trim();
 
-    // Must contain at least one Chinese character
     if (!hanzi || !/[\u3400-\u9FFF\uF900-\uFAFF]/.test(hanzi)) continue;
     if (!pinyin || !translation) continue;
     if (seen.has(hanzi)) continue;
@@ -211,7 +289,6 @@ export async function extractWordsFromPhoto(imageDataUrl: string): Promise<{
     });
   }
 
-  // Flag words that already exist anywhere in the user's dictionary
   const existingRows = db.query<{ hanzi: string }, []>('SELECT hanzi FROM words').all();
   const existingSet = new Set(existingRows.map((r) => r.hanzi));
 
@@ -225,6 +302,339 @@ export async function extractWordsFromPhoto(imageDataUrl: string): Promise<{
   return {
     words: enriched,
     quota: getAiQuota('photo_scan'),
+  };
+}
+
+// ================= 2. SMART CARD AUTO-FILL (ENRICH) =================
+export async function enrichWordInput(input: string): Promise<{
+  word: ExtractedWord;
+  quota: ReturnType<typeof getAiQuota>;
+}> {
+  const query = input.trim().slice(0, 80);
+  if (!query) {
+    throw new AiError('EMPTY_INPUT', 'Введите слово по-русски, иероглиф или пиньинь', 400);
+  }
+  const cfg = assertAiReady('enrich');
+
+  const parsed = await callJsonChatCompletion<Record<string, unknown>>(
+    [
+      {
+        role: 'system',
+        content: `You are a friendly Mandarin Chinese tutor for a Russian-speaking beginner.
+The user will give you a word or short phrase (in Russian, Simplified Chinese hanzi, or pinyin).
+Return ONLY valid JSON for the single most natural everyday Simplified Chinese word/phrase matching it:
+{
+  "hanzi": "Simplified Chinese characters",
+  "pinyin": "accurate pinyin WITH tone marks",
+  "translation": "concise natural Russian translation",
+  "radicals": "brief component breakdown in Russian (e.g. 女(женщина) + 子(ребёнок))",
+  "mnemonic": "1 warm, memorable Russian mnemonic for a beginner",
+  "example_zh": "1 simple HSK 1-2 example sentence in Simplified Chinese",
+  "example_pinyin": "pinyin with tone marks for example_zh",
+  "example_ru": "Russian translation of example_zh"
+}`,
+      },
+      { role: 'user', content: `Слово для карточки: "${query}"` },
+    ],
+    { model: cfg.chatModel, maxTokens: 900, temperature: 0.25 }
+  );
+
+  const hanzi = String(parsed.hanzi ?? '').trim();
+  const pinyin = String(parsed.pinyin ?? '').trim();
+  const translation = String(parsed.translation ?? '').trim();
+  if (!hanzi || !pinyin || !translation) {
+    throw new AiError('AI_PARSE_ERROR', 'Не удалось подобрать слово, уточните запрос', 502);
+  }
+
+  incrementAiUsage('enrich');
+
+  return {
+    word: {
+      hanzi: hanzi.slice(0, 20),
+      pinyin: pinyin.slice(0, 80),
+      translation: translation.slice(0, 120),
+      radicals: String(parsed.radicals ?? '').trim().slice(0, 160),
+      mnemonic: String(parsed.mnemonic ?? '').trim().slice(0, 260),
+      example_zh: String(parsed.example_zh ?? '').trim().slice(0, 160),
+      example_pinyin: String(parsed.example_pinyin ?? '').trim().slice(0, 220),
+      example_ru: String(parsed.example_ru ?? '').trim().slice(0, 220),
+    },
+    quota: getAiQuota('enrich'),
+  };
+}
+
+// ================= 3. EXPLAIN WORD SIMPLY (CACHED IN SQLITE) =================
+export async function explainWord(wordId: number): Promise<{
+  explanation: WordExplanation;
+  quota: ReturnType<typeof getAiQuota>;
+}> {
+  const word = db
+    .query<{ id: number; hanzi: string; pinyin: string; translation: string; example_zh: string }, [number]>(
+      'SELECT id, hanzi, pinyin, translation, example_zh FROM words WHERE id = ?'
+    )
+    .get(wordId);
+
+  if (!word) {
+    throw new AiError('NOT_FOUND', 'Слово не найдено', 404);
+  }
+
+  const cacheKey = `explain:v1:${word.id}:${word.hanzi}`;
+  const cachedRow = db
+    .query<{ value_json: string }, [string]>('SELECT value_json FROM ai_cache WHERE cache_key = ?')
+    .get(cacheKey);
+
+  if (cachedRow) {
+    return {
+      explanation: { ...(JSON.parse(cachedRow.value_json) as WordExplanation), cached: true },
+      quota: getAiQuota('explain'),
+    };
+  }
+
+  const cfg = assertAiReady('explain');
+
+  const parsed = await callJsonChatCompletion<WordExplanation>(
+    [
+      {
+        role: 'system',
+        content: `You are a warm, supportive Mandarin Chinese tutor explaining a word simply to a Russian-speaking beginner.
+Return ONLY valid JSON in Russian:
+{
+  "summary": "1-2 простыми предложениями, что это за слово и когда его говорят в живой речи",
+  "usageTip": "1 короткий практический совет по грамматике или оттенку значения",
+  "commonMistake": "частая путаница новичков (например, с похожим словом или тоном) или мягкий лайфхак",
+  "extraExample": {
+    "zh": "1 живая короткая фраза уровня HSK 1-2",
+    "pinyin": "пиньинь с тонами",
+    "ru": "перевод на русский"
+  }
+}`,
+      },
+      {
+        role: 'user',
+        content: `Объясни просто слово: ${word.hanzi} (${word.pinyin}) — ${word.translation}.`,
+      },
+    ],
+    { model: cfg.chatModel, maxTokens: 900, temperature: 0.35 }
+  );
+
+  const explanation: WordExplanation = {
+    summary: String(parsed.summary ?? '').trim(),
+    usageTip: String(parsed.usageTip ?? '').trim(),
+    commonMistake: String(parsed.commonMistake ?? '').trim(),
+    extraExample: {
+      zh: String(parsed.extraExample?.zh ?? '').trim(),
+      pinyin: String(parsed.extraExample?.pinyin ?? '').trim(),
+      ru: String(parsed.extraExample?.ru ?? '').trim(),
+    },
+  };
+
+  db.prepare(
+    'INSERT OR REPLACE INTO ai_cache (cache_key, value_json) VALUES (?, ?)'
+  ).run(cacheKey, JSON.stringify(explanation));
+
+  incrementAiUsage('explain');
+
+  return {
+    explanation: { ...explanation, cached: false },
+    quota: getAiQuota('explain'),
+  };
+}
+
+// ================= 4. PRONUNCIATION CHECK (GROQ WHISPER) =================
+function extractCjkOnly(s: string): string {
+  return [...s].filter((ch) => /[\u3400-\u9FFF\uF900-\uFAFF]/.test(ch)).join('');
+}
+
+function charSimilarity(a: string, b: string): number {
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+  const aChars = [...a];
+  const bChars = [...b];
+  let matched = 0;
+  const pool = [...bChars];
+  for (const ch of aChars) {
+    const idx = pool.indexOf(ch);
+    if (idx !== -1) {
+      matched += 1;
+      pool.splice(idx, 1);
+    }
+  }
+  const denom = Math.max(aChars.length, bChars.length);
+  return Math.round((matched / denom) * 100);
+}
+
+export async function transcribeChineseAudio(
+  audioFile: File,
+  targetHanzi?: string
+): Promise<{
+  result: PronunciationResult;
+  quota: ReturnType<typeof getAiQuota>;
+}> {
+  const cfg = assertAiReady('pronunciation');
+
+  if (audioFile.size === 0 || audioFile.size > 8 * 1024 * 1024) {
+    throw new AiError('INVALID_AUDIO', 'Аудиозапись пустая или слишком длинная (макс. 8 МБ)', 400);
+  }
+
+  const form = new FormData();
+  form.append('file', audioFile, audioFile.name || 'speech.webm');
+  form.append('model', cfg.whisperModel);
+  form.append('language', 'zh');
+  form.append('prompt', '简体中文普通话。');
+  form.append('temperature', '0');
+
+  const response = await fetch(`${cfg.baseUrl}/audio/transcriptions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.apiKey}`,
+    },
+    body: form,
+    signal: AbortSignal.timeout(25_000),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    console.error('[AI] Whisper error:', response.status, errText.slice(0, 400));
+    if (response.status === 429) {
+      throw new AiError('UPSTREAM_RATE_LIMIT', 'Groq временно ограничил запросы, попробуйте через минуту', 429);
+    }
+    throw new AiError('WHISPER_FAILED', 'Не удалось распознать речь, попробуйте сказать чётче', 502);
+  }
+
+  const data = (await response.json()) as { text?: string };
+  const transcript = (data.text || '').trim();
+  incrementAiUsage('pronunciation');
+
+  if (!targetHanzi || !targetHanzi.trim()) {
+    return {
+      result: {
+        transcript,
+        matched: transcript.length > 0,
+        score: transcript.length > 0 ? 100 : 0,
+        feedback: transcript ? 'Речь распознана!' : 'Не удалось расслышать, попробуйте ещё раз.',
+      },
+      quota: getAiQuota('pronunciation'),
+    };
+  }
+
+  const targetClean = extractCjkOnly(targetHanzi);
+  const heardClean = extractCjkOnly(transcript);
+  const score = charSimilarity(targetClean, heardClean);
+  const matched = score >= 80 || (targetClean.length > 0 && heardClean.includes(targetClean));
+
+  let feedback: string;
+  if (!heardClean) {
+    feedback = 'Почти не слышно — поднеси микрофон поближе и скажи чуть громче.';
+  } else if (score === 100 || heardClean === targetClean) {
+    feedback = 'Идеально! Произношение и тоны считались точно!';
+  } else if (matched) {
+    feedback = 'Отлично, почти идеально! Слово хорошо узнаётся на слух.';
+  } else if (score >= 45) {
+    feedback = 'Близко! Послушай озвучку ещё раз на 0.7× и обрати внимание на тон.';
+  } else {
+    feedback = 'Пока услышалось другое слово — послушай эталон на 0.7× и попробуй снова, не спеша.';
+  }
+
+  return {
+    result: {
+      transcript,
+      matched,
+      score: matched ? Math.max(score, 90) : score,
+      feedback,
+    },
+    quota: getAiQuota('pronunciation'),
+  };
+}
+
+// ================= 5. INTERACTIVE AI MINI-DIALOGUES =================
+const SCENARIO_PROMPTS: Record<string, string> = {
+  cafe: 'Уютная кофейня / чайная в Китае: вы дружелюбный бариста, девушка — гостья, заказывает чай, кофе или десерт.',
+  greeting: 'Первое знакомство с дружелюбным китайским другом: имя, откуда родом, хобби, изучение китайского.',
+  shop: 'Небольшой фруктовый или сувенирный магазин: вы продавец, девушка спрашивает цены, выбирает и покупает.',
+  directions: 'На улице в Китае: вы отзывчивый прохожий, девушка спрашивает, как пройти до метро, парка или кафе.',
+  free: 'Тёплая свободная беседа с дружелюбным китайским собеседником на повседневные темы (погода, еда, планы, котики).',
+};
+
+export async function runAiDialogueTurn(params: {
+  scenario: string;
+  hskLevel: 1 | 2 | 3;
+  history: AiChatTurn[];
+  userMessage?: string;
+}): Promise<{
+  reply: AiChatReply;
+  quota: ReturnType<typeof getAiQuota>;
+}> {
+  const cfg = assertAiReady('chat');
+  const scenarioDesc = SCENARIO_PROMPTS[params.scenario] || SCENARIO_PROMPTS.free;
+  const trimmedHistory = params.history.slice(-10);
+
+  const systemPrompt = `You are a warm, patient Mandarin Chinese conversation partner practicing with a Russian-speaking beginner (target level: HSK ${params.hskLevel}).
+Scenario: ${scenarioDesc}
+
+Rules:
+1. Keep your Chinese reply VERY short and natural (1–2 simple sentences matching HSK ${params.hskLevel} vocabulary).
+2. If the user sent a message (in Chinese, pinyin, or Russian), give gentle, encouraging 1-sentence feedback in Russian in "feedback_ru" (praise if good, or kindly show how to say it naturally in Chinese). If this is the opening message (no user message yet), set "feedback_ru": null.
+3. Provide 2–3 short helpful reply suggestions ("suggestions") the beginner can use next.
+4. Return ONLY valid JSON:
+{
+  "reply_zh": "твоя реплика на упрощённом китайском",
+  "reply_pinyin": "пиньинь с правильными знаками тонов",
+  "reply_ru": "перевод твоей реплики на русский",
+  "feedback_ru": "мягкий комментарий на русском по ответу ученицы или null",
+  "suggestions": [
+    { "zh": "короткий вариант ответа", "pinyin": "пиньинь с тонами", "ru": "перевод" }
+  ]
+}`;
+
+  const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
+    { role: 'system', content: systemPrompt },
+  ];
+
+  for (const turn of trimmedHistory) {
+    messages.push({ role: turn.role, content: turn.text });
+  }
+
+  if (params.userMessage && params.userMessage.trim()) {
+    messages.push({ role: 'user', content: params.userMessage.trim().slice(0, 300) });
+  } else {
+    messages.push({
+      role: 'user',
+      content: 'Начни сценку с короткого приветствия на китайском (1–2 простых предложения).',
+    });
+  }
+
+  const parsed = await callJsonChatCompletion<AiChatReply>(messages, {
+    model: cfg.chatModel,
+    maxTokens: 1000,
+    temperature: 0.55,
+  });
+
+  const reply: AiChatReply = {
+    reply_zh: String(parsed.reply_zh ?? '').trim(),
+    reply_pinyin: String(parsed.reply_pinyin ?? '').trim(),
+    reply_ru: String(parsed.reply_ru ?? '').trim(),
+    feedback_ru: parsed.feedback_ru ? String(parsed.feedback_ru).trim() : null,
+    suggestions: Array.isArray(parsed.suggestions)
+      ? parsed.suggestions
+          .slice(0, 3)
+          .map((s) => ({
+            zh: String(s?.zh ?? '').trim(),
+            pinyin: String(s?.pinyin ?? '').trim(),
+            ru: String(s?.ru ?? '').trim(),
+          }))
+          .filter((s) => s.zh && s.ru)
+      : [],
+  };
+
+  if (!reply.reply_zh) {
+    throw new AiError('AI_PARSE_ERROR', 'Не удалось получить реплику, попробуйте ещё раз', 502);
+  }
+
+  incrementAiUsage('chat');
+
+  return {
+    reply,
+    quota: getAiQuota('chat'),
   };
 }
 

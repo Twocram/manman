@@ -12,12 +12,15 @@ import {
 } from 'lucide-vue-next';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, type DialogueItem } from '@/api/client';
+import AiDialogueChat from '@/components/AiDialogueChat.vue';
 import AudioButton from '@/components/AudioButton.vue';
+import PronunciationChecker from '@/components/PronunciationChecker.vue';
 import ToneText from '@/components/ToneText.vue';
 import { useSpeech } from '@/composables/useSpeech';
 
 const { speak, stop } = useSpeech();
 
+const sectionTab = ref<'presets' | 'ai'>('presets');
 const selectedHsk = ref('all');
 const dialogues = ref<DialogueItem[]>([]);
 const activeDialogue = ref<DialogueItem | null>(null);
@@ -114,8 +117,43 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-4">
+    <!-- Top Section Switcher (Ready-made Dialogues vs Interactive AI Partner) -->
+    <div
+      v-if="!activeDialogue"
+      class="flex items-center gap-1.5 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit"
+    >
+      <button
+        type="button"
+        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+        :class="
+          sectionTab === 'presets'
+            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+            : 'text-[var(--text-secondary)]'
+        "
+        @click="sectionTab = 'presets'"
+      >
+        Готовые диалоги
+      </button>
+      <button
+        type="button"
+        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-1.5"
+        :class="
+          sectionTab === 'ai'
+            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+            : 'text-[var(--text-secondary)]'
+        "
+        @click="sectionTab = 'ai'"
+      >
+        <Sparkles class="w-3.5 h-3.5" />
+        AI-собеседник
+      </button>
+    </div>
+
+    <!-- AI DIALOGUE PRACTICE TAB -->
+    <AiDialogueChat v-if="!activeDialogue && sectionTab === 'ai'" />
+
     <!-- LIST VIEW -->
-    <template v-if="!activeDialogue">
+    <template v-else-if="!activeDialogue">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 class="text-xl font-bold">Диалоги</h1>
@@ -188,18 +226,22 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <!-- Iteration 2 teaser -->
-      <div class="cozy-card p-4 border-dashed border-[var(--border-strong)] bg-[var(--bg-soft)]/50 flex items-start gap-3">
-        <span class="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+      <!-- Quick jump to AI dialogue -->
+      <button
+        type="button"
+        class="cozy-card w-full p-4 text-left border-dashed border-[var(--accent)]/40 bg-[var(--accent-soft)]/35 hover:bg-[var(--accent-soft)]/60 transition flex items-start gap-3 cursor-pointer"
+        @click="sectionTab = 'ai'"
+      >
+        <span class="w-9 h-9 rounded-xl bg-[var(--accent)] text-[#fffdf9] flex items-center justify-center shrink-0">
           <Sparkles class="w-4 h-4" />
         </span>
         <div>
-          <p class="text-xs font-bold">Интерактивные AI-диалоги — во 2-й итерации</p>
+          <p class="text-xs sm:text-sm font-bold">Попробовать живой диалог с AI-собеседником →</p>
           <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-            Скоро здесь можно будет отвечать голосом или текстом на китайском, а ИИ продолжит сценку и мягко подскажет, если есть неточность.
+            Выбирай сценку, отвечай голосом или текстом — ИИ подскажет идеи для ответа и мягко поправит, если нужно.
           </p>
         </div>
-      </div>
+      </button>
     </template>
 
     <!-- ACTIVE DIALOGUE PLAYER -->
@@ -339,6 +381,14 @@ onBeforeUnmount(() => {
             >
               {{ line.ru }}
             </p>
+
+            <div class="mt-2 pt-2 border-t border-[var(--border-subtle)]/50 flex justify-start" @click.stop>
+              <PronunciationChecker
+                :target-hanzi="line.zh"
+                compact
+                label="Повторить вслух"
+              />
+            </div>
           </div>
         </div>
       </section>

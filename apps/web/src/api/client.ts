@@ -76,12 +76,26 @@ export interface DialogueItem {
   vocab: DialogueVocab[];
 }
 
+export interface AiFeatureQuota {
+  usedToday: number;
+  dailyLimit: number;
+  remainingToday: number;
+}
+
 export interface AiStatus {
   configured: boolean;
   model: string;
+  whisperModel?: string;
   dailyLimit: number;
   usedToday: number;
   remainingToday: number;
+  features?: {
+    photo_scan: AiFeatureQuota;
+    enrich: AiFeatureQuota;
+    explain: AiFeatureQuota;
+    pronunciation: AiFeatureQuota;
+    chat: AiFeatureQuota;
+  };
 }
 
 export interface ExtractedWord {
@@ -94,6 +108,38 @@ export interface ExtractedWord {
   example_pinyin: string;
   example_ru: string;
   alreadyExists?: boolean;
+}
+
+export interface WordExplanation {
+  summary: string;
+  usageTip: string;
+  commonMistake: string;
+  extraExample: {
+    zh: string;
+    pinyin: string;
+    ru: string;
+  };
+  cached?: boolean;
+}
+
+export interface PronunciationResult {
+  transcript: string;
+  matched: boolean;
+  score: number;
+  feedback: string;
+}
+
+export interface AiChatTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface AiChatReply {
+  reply_zh: string;
+  reply_pinyin: string;
+  reply_ru: string;
+  feedback_ru: string | null;
+  suggestions: { zh: string; pinyin: string; ru: string }[];
 }
 
 export interface UserSettings {
@@ -209,6 +255,49 @@ export const api = {
     request<{ words: ExtractedWord[]; quota: AiStatus }>('/api/ai/extract-photo', {
       method: 'POST',
       body: JSON.stringify({ imageDataUrl }),
+    }),
+  enrichWord: (input: string) =>
+    request<{ word: ExtractedWord; quota: AiStatus }>('/api/ai/enrich-word', {
+      method: 'POST',
+      body: JSON.stringify({ input }),
+    }),
+  explainWord: (wordId: number) =>
+    request<{ explanation: WordExplanation; quota: AiStatus }>('/api/ai/explain', {
+      method: 'POST',
+      body: JSON.stringify({ wordId }),
+    }),
+  checkPronunciation: async (audioBlob: Blob, filename: string, targetHanzi?: string) => {
+    const form = new FormData();
+    form.append('audio', audioBlob, filename);
+    if (targetHanzi) form.append('targetHanzi', targetHanzi);
+
+    const res = await fetch('/api/ai/pronunciation', {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    if (res.status === 401) {
+      window.dispatchEvent(new CustomEvent('manman:unauthorized'));
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        (data as { error?: string; message?: string }).error ||
+          (data as { message?: string }).message ||
+          `HTTP ${res.status}`
+      );
+    }
+    return data as { result: PronunciationResult; quota: AiStatus };
+  },
+  aiChat: (payload: {
+    scenario: string;
+    hskLevel: number;
+    history: AiChatTurn[];
+    userMessage?: string;
+  }) =>
+    request<{ reply: AiChatReply; quota: AiStatus }>('/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   updateWord: (id: number, payload: Partial<WordItem>) =>
     request<{ word: WordItem }>(`/api/words/${id}`, {

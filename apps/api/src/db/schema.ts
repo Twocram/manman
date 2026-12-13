@@ -73,12 +73,17 @@ export function initSchema(): void {
       value TEXT NOT NULL
     );
 
-    -- Reserved for Iteration 2 (AI assistant limits)
     CREATE TABLE IF NOT EXISTS ai_usage (
       date TEXT NOT NULL,
       feature TEXT NOT NULL,
       count INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (date, feature)
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_cache (
+      cache_key TEXT PRIMARY KEY,
+      value_json TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS dialogues (

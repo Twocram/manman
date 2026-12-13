@@ -3,9 +3,11 @@ import {
   BookOpen,
   Camera,
   Layers,
+  Loader2,
   PenTool,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-vue-next';
@@ -15,7 +17,9 @@ import { api, type LessonSummary, type WordItem } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
 import HanziCanvas from '@/components/HanziCanvas.vue';
 import PhotoImportModal from '@/components/PhotoImportModal.vue';
+import PronunciationChecker from '@/components/PronunciationChecker.vue';
 import ToneText from '@/components/ToneText.vue';
+import WordExplainBox from '@/components/WordExplainBox.vue';
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock';
 import { extractChineseChars } from '@/utils/pinyin';
 
@@ -39,6 +43,8 @@ const showAddModal = ref(false);
 const showPhotoModal = ref(false);
 const addError = ref('');
 const adding = ref(false);
+const aiPrompt = ref('');
+const enriching = ref(false);
 const newWord = ref({
   hanzi: '',
   pinyin: '',
@@ -109,12 +115,42 @@ async function handleDelete(word: WordItem) {
   await Promise.all([loadLessons(), loadWords()]);
 }
 
+async function handleEnrichWord() {
+  const input =
+    aiPrompt.value.trim() ||
+    newWord.value.hanzi.trim() ||
+    newWord.value.translation.trim() ||
+    newWord.value.pinyin.trim();
+  if (!input || enriching.value) return;
+
+  enriching.value = true;
+  addError.value = '';
+  try {
+    const res = await api.enrichWord(input);
+    newWord.value = {
+      hanzi: res.word.hanzi,
+      pinyin: res.word.pinyin,
+      translation: res.word.translation,
+      radicals: res.word.radicals,
+      mnemonic: res.word.mnemonic,
+      example_zh: res.word.example_zh,
+      example_pinyin: res.word.example_pinyin,
+      example_ru: res.word.example_ru,
+    };
+  } catch (err) {
+    addError.value = err instanceof Error ? err.message : 'Не удалось заполнить через AI';
+  } finally {
+    enriching.value = false;
+  }
+}
+
 async function handleCreateWord() {
   addError.value = '';
   adding.value = true;
   try {
     await api.createWord(newWord.value);
     showAddModal.value = false;
+    aiPrompt.value = '';
     newWord.value = {
       hanzi: '',
       pinyin: '',
@@ -432,6 +468,9 @@ onMounted(async () => {
           <p class="text-xs text-[var(--text-secondary)]">{{ activeWord.example_ru }}</p>
         </div>
 
+        <PronunciationChecker :target-hanzi="activeWord.hanzi" compact />
+        <WordExplainBox :word-id="activeWord.id" />
+
         <div v-if="activeWord.is_custom" class="pt-2 border-t border-[var(--border-subtle)] flex justify-end">
           <button
             type="button"
@@ -464,6 +503,32 @@ onMounted(async () => {
           >
             <X class="w-4 h-4" />
           </button>
+        </div>
+
+        <!-- AI Auto-fill bar -->
+        <div class="rounded-2xl bg-[var(--accent-soft)]/55 border border-[var(--accent)]/25 p-3 mb-4 space-y-2">
+          <p class="text-xs font-semibold text-[var(--accent)] flex items-center gap-1.5">
+            <Sparkles class="w-3.5 h-3.5" />
+            Быстрое заполнение через AI
+          </p>
+          <div class="flex gap-2">
+            <input
+              v-model="aiPrompt"
+              placeholder="Напиши слово (напр. «клубника» или «草莓»)"
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+              @keydown.enter.prevent="handleEnrichWord"
+            />
+            <button
+              type="button"
+              :disabled="enriching"
+              class="cozy-btn cozy-btn-primary px-3 py-2 text-xs shrink-0 disabled:opacity-50"
+              @click="handleEnrichWord"
+            >
+              <Loader2 v-if="enriching" class="w-3.5 h-3.5 animate-spin" />
+              <Sparkles v-else class="w-3.5 h-3.5" />
+              <span>{{ enriching ? '...' : 'Заполнить' }}</span>
+            </button>
+          </div>
         </div>
 
         <form class="space-y-3" @submit.prevent="handleCreateWord">

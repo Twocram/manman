@@ -12,7 +12,9 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, type Rating, type WordItem } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
+import PronunciationChecker from '@/components/PronunciationChecker.vue';
 import ToneText from '@/components/ToneText.vue';
+import WordExplainBox from '@/components/WordExplainBox.vue';
 import { useSpeech } from '@/composables/useSpeech';
 import { useAppStore } from '@/stores/app';
 
@@ -333,6 +335,11 @@ onBeforeUnmount(() => {
               <ToneText :pinyin="currentCard.example_pinyin" />
             </p>
             <p class="text-xs text-[var(--text-secondary)]">{{ currentCard.example_ru }}</p>
+          </div>
+
+          <div class="space-y-3 pt-1">
+            <PronunciationChecker :target-hanzi="currentCard.hanzi" compact />
+            <WordExplainBox :word-id="currentCard.id" />
           </div>
 
           <div class="flex justify-center pt-1">

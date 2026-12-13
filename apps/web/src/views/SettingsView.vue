@@ -253,11 +253,11 @@ async function savePin(clear = false) {
     </section>
 
     <!-- AI Assistant Status -->
-    <section class="cozy-card p-5 space-y-2.5">
+    <section class="cozy-card p-5 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-sm font-bold text-[var(--accent)]">
           <Sparkles class="w-4 h-4" />
-          <span>AI-помощник (распознавание фото)</span>
+          <span>AI-помощник (Groq)</span>
         </div>
         <span
           v-if="aiStatus"
@@ -272,12 +272,28 @@ async function savePin(clear = false) {
         </span>
       </div>
 
-      <p v-if="aiStatus?.configured" class="text-xs text-[var(--text-secondary)]">
-        Сканирований фото сегодня: <strong>{{ aiStatus.usedToday }} / {{ aiStatus.dailyLimit }}</strong>
-        (осталось {{ aiStatus.remainingToday }})
-      </p>
+      <div v-if="aiStatus?.configured && aiStatus.features" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div
+          v-for="item in [
+            { label: 'Слова из фото', q: aiStatus.features.photo_scan },
+            { label: 'Заполнение слов', q: aiStatus.features.enrich },
+            { label: 'Объяснения', q: aiStatus.features.explain },
+            { label: 'Произношение', q: aiStatus.features.pronunciation },
+            { label: 'AI-диалоги', q: aiStatus.features.chat },
+          ]"
+          :key="item.label"
+          class="rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] px-3 py-2"
+        >
+          <p class="text-[11px] text-[var(--text-muted)]">{{ item.label }}</p>
+          <p class="text-xs font-bold mt-0.5">
+            {{ item.q.usedToday }} / {{ item.q.dailyLimit }}
+            <span class="font-normal text-[var(--text-secondary)]">сегодня</span>
+          </p>
+        </div>
+      </div>
+
       <p v-else class="text-xs text-[var(--text-secondary)] leading-relaxed">
-        Для распознавания иероглифов с фото добавьте бесплатный ключ Groq (`AI_API_KEY`) в `.env` на сервере.
+        Для AI-функций добавьте бесплатный ключ Groq (`AI_API_KEY`) в `.env` на сервере.
       </p>
     </section>
   </div>
