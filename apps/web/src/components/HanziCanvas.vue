@@ -215,7 +215,11 @@ defineExpose({ reset, replayAnimation });
   <div class="flex flex-col items-center gap-3">
     <div
       class="relative rounded-2xl border-2 border-[var(--border-strong)] tian-zi-ge overflow-hidden select-none shadow-sm"
-      :style="{ width: `${size}px`, height: `${size}px`, touchAction: 'none' }"
+      :style="{
+        width: `${size}px`,
+        height: `${size}px`,
+        touchAction: mode === 'animate' ? 'pan-y' : 'none',
+      }"
     >
       <div ref="containerRef" class="w-full h-full" />
 

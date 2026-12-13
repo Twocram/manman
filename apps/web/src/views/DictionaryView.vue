@@ -14,6 +14,7 @@ import { api, type LessonSummary, type WordItem } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
 import HanziCanvas from '@/components/HanziCanvas.vue';
 import ToneText from '@/components/ToneText.vue';
+import { useBodyScrollLock } from '@/composables/useBodyScrollLock';
 import { extractChineseChars } from '@/utils/pinyin';
 
 const router = useRouter();
@@ -49,6 +50,9 @@ const newWord = ref({
 const activeWordChars = computed(() =>
   activeWord.value ? extractChineseChars(activeWord.value.hanzi) : []
 );
+
+const isModalOpen = computed(() => Boolean(activeWord.value || showAddModal.value));
+useBodyScrollLock(isModalOpen);
 
 async function loadLessons() {
   const res = await api.getLessons(selectedHsk.value);
@@ -299,11 +303,12 @@ onMounted(async () => {
     <!-- Word Detail Modal -->
     <div
       v-if="activeWord"
-      class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
       @click.self="activeWord = null"
     >
       <div
-        class="cozy-card w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-b-none sm:rounded-3xl p-5 sm:p-6 space-y-4"
+        class="cozy-card w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none sm:rounded-3xl p-5 sm:p-6 pb-8 sm:pb-6 space-y-4"
+        style="-webkit-overflow-scrolling: touch"
       >
         <div class="flex items-start justify-between gap-3">
           <div>
@@ -425,10 +430,13 @@ onMounted(async () => {
     <!-- Add Custom Word Modal -->
     <div
       v-if="showAddModal"
-      class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
       @click.self="showAddModal = false"
     >
-      <div class="cozy-card w-full sm:max-w-md max-h-[90dvh] overflow-y-auto rounded-b-none sm:rounded-3xl p-5 sm:p-6">
+      <div
+        class="cozy-card w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none sm:rounded-3xl p-5 sm:p-6 pb-8 sm:pb-6"
+        style="-webkit-overflow-scrolling: touch"
+      >
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-lg font-bold">Добавить своё слово</h2>
           <button
