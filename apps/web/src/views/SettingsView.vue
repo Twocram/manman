@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Lock, Moon, Sparkles, Sun, Unlock, Volume2 } from 'lucide-vue-next';
-import { ref } from 'vue';
-import { api } from '@/api/client';
+import { onMounted, ref } from 'vue';
+import { api, type AiStatus } from '@/api/client';
 import { useSpeech } from '@/composables/useSpeech';
 import { useAppStore } from '@/stores/app';
 
@@ -12,6 +12,15 @@ const newPin = ref('');
 const pinMessage = ref('');
 const pinError = ref('');
 const savingPin = ref(false);
+const aiStatus = ref<AiStatus | null>(null);
+
+onMounted(async () => {
+  try {
+    aiStatus.value = await api.getAiStatus();
+  } catch {
+    aiStatus.value = null;
+  }
+});
 
 async function savePin(clear = false) {
   pinMessage.value = '';
@@ -243,15 +252,32 @@ async function savePin(clear = false) {
       <p v-if="pinError" class="text-xs text-[var(--tone-1)]">{{ pinError }}</p>
     </section>
 
-    <!-- Iteration 2 Preview -->
-    <section class="cozy-card p-5 border-dashed border-[var(--border-strong)] bg-[var(--bg-soft)]/50 space-y-2">
-      <div class="flex items-center gap-2 text-sm font-bold text-[var(--accent)]">
-        <Sparkles class="w-4 h-4" />
-        <span>Итерация 2 — AI-помощник (в плане)</span>
+    <!-- AI Assistant Status -->
+    <section class="cozy-card p-5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-sm font-bold text-[var(--accent)]">
+          <Sparkles class="w-4 h-4" />
+          <span>AI-помощник (распознавание фото)</span>
+        </div>
+        <span
+          v-if="aiStatus"
+          class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+          :class="
+            aiStatus.configured
+              ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
+              : 'bg-[var(--bg-soft)] text-[var(--text-muted)]'
+          "
+        >
+          {{ aiStatus.configured ? 'Подключён' : 'Не настроен' }}
+        </span>
       </div>
-      <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-        В следующем этапе добавим интеграцию с Groq (с дневными лимитами в SQLite и поддержкой прокси для РФ VPS):
-        умное автозаполнение своих карточек, проверку произношения через микрофон (Whisper) и мини-диалоги для начинающих.
+
+      <p v-if="aiStatus?.configured" class="text-xs text-[var(--text-secondary)]">
+        Сканирований фото сегодня: <strong>{{ aiStatus.usedToday }} / {{ aiStatus.dailyLimit }}</strong>
+        (осталось {{ aiStatus.remainingToday }})
+      </p>
+      <p v-else class="text-xs text-[var(--text-secondary)] leading-relaxed">
+        Для распознавания иероглифов с фото добавьте бесплатный ключ Groq (`AI_API_KEY`) в `.env` на сервере.
       </p>
     </section>
   </div>

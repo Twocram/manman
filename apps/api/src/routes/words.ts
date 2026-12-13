@@ -230,6 +230,75 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
       }),
     }
   )
+  .post(
+    '/words/batch',
+    ({ body }) => {
+      const insertWord = db.prepare(`
+        INSERT OR IGNORE INTO words (
+          hanzi, pinyin, translation,
+          lesson_slug, lesson_title, lesson_order,
+          hsk_level, radicals, mnemonic,
+          example_zh, example_pinyin, example_ru, is_custom
+        ) VALUES (
+          $hanzi, $pinyin, $translation,
+          'custom', 'Мои слова', 0,
+          NULL, $radicals, $mnemonic,
+          $example_zh, $example_pinyin, $example_ru, 1
+        )
+      `);
+      const insertReview = db.prepare('INSERT OR IGNORE INTO review_state (word_id) VALUES (?)');
+
+      let addedCount = 0;
+      let skippedCount = 0;
+
+      const tx = db.transaction(() => {
+        for (const w of body.words) {
+          const hanzi = w.hanzi.trim();
+          const pinyin = w.pinyin.trim();
+          const translation = w.translation.trim();
+          if (!hanzi || !pinyin || !translation) {
+            skippedCount += 1;
+            continue;
+          }
+          const res = insertWord.run({
+            $hanzi: hanzi,
+            $pinyin: pinyin,
+            $translation: translation,
+            $radicals: w.radicals?.trim() ?? '',
+            $mnemonic: w.mnemonic?.trim() ?? '',
+            $example_zh: w.example_zh?.trim() ?? '',
+            $example_pinyin: w.example_pinyin?.trim() ?? '',
+            $example_ru: w.example_ru?.trim() ?? '',
+          });
+          if (res.changes > 0 && res.lastInsertRowid) {
+            insertReview.run(Number(res.lastInsertRowid));
+            addedCount += 1;
+          } else {
+            skippedCount += 1;
+          }
+        }
+      });
+
+      tx();
+      return { ok: true, addedCount, skippedCount };
+    },
+    {
+      body: t.Object({
+        words: t.Array(
+          t.Object({
+            hanzi: t.String(),
+            pinyin: t.String(),
+            translation: t.String(),
+            radicals: t.Optional(t.String()),
+            mnemonic: t.Optional(t.String()),
+            example_zh: t.Optional(t.String()),
+            example_pinyin: t.Optional(t.String()),
+            example_ru: t.Optional(t.String()),
+          })
+        ),
+      }),
+    }
+  )
   .patch(
     '/words/:id',
     ({ params, body, set }) => {

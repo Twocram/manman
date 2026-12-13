@@ -2,18 +2,21 @@
 import {
   AudioLines,
   BookOpen,
+  Camera,
   Flame,
   Layers,
   MessageCircle,
   PenTool,
   Sparkles,
 } from 'lucide-vue-next';
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import PhotoImportModal from '@/components/PhotoImportModal.vue';
 import { useAppStore } from '@/stores/app';
 
 const router = useRouter();
 const store = useAppStore();
+const showPhotoModal = ref(false);
 
 const greeting = computed(() => {
   const h = new Date().getHours();
@@ -193,7 +196,28 @@ onMounted(() => {
 
       <button
         type="button"
-        class="cozy-card p-5 text-left transition hover:border-[var(--border-strong)] active:scale-[0.99] cursor-pointer group sm:col-span-2"
+        class="cozy-card p-5 text-left transition hover:border-[var(--accent)] active:scale-[0.99] cursor-pointer group"
+        @click="showPhotoModal = true"
+      >
+        <div class="flex items-center justify-between mb-3">
+          <span class="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+            <Camera class="w-5 h-5" />
+          </span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent)]">
+            AI
+          </span>
+        </div>
+        <h2 class="text-base font-bold group-hover:text-[var(--accent)] transition-colors">
+          Слова из фото
+        </h2>
+        <p class="text-xs text-[var(--text-secondary)] mt-1">
+          Сфоткай учебник или конспект — иероглифы добавятся в словарь
+        </p>
+      </button>
+
+      <button
+        type="button"
+        class="cozy-card p-5 text-left transition hover:border-[var(--border-strong)] active:scale-[0.99] cursor-pointer group"
         @click="router.push({ name: 'dictionary' })"
       >
         <div class="flex items-center justify-between mb-3">
@@ -267,5 +291,11 @@ onMounted(() => {
         </div>
       </div>
     </section>
+
+    <PhotoImportModal
+      :open="showPhotoModal"
+      @close="showPhotoModal = false"
+      @imported="store.loadToday()"
+    />
   </div>
 </template>

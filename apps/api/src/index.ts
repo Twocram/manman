@@ -6,6 +6,7 @@ import { initSchema } from './db/schema';
 import { seedDialoguesIfMissing } from './db/seed-dialogues';
 import { seedHsk1IfEmpty } from './db/seed-hsk1';
 import { seedHsk23IfMissing } from './db/seed-hsk23';
+import { aiRoutes } from './routes/ai';
 import { authRoutes } from './routes/auth';
 import { dialoguesRoutes } from './routes/dialogues';
 import { hanziRoutes } from './routes/hanzi';
@@ -49,6 +50,7 @@ const app = new Elysia()
   .use(wordsRoutes)
   .use(studyRoutes)
   .use(dialoguesRoutes)
+  .use(aiRoutes)
   .use(ttsRoutes)
   .use(hanziRoutes)
   .use(settingsRoutes);

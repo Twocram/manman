@@ -76,6 +76,26 @@ export interface DialogueItem {
   vocab: DialogueVocab[];
 }
 
+export interface AiStatus {
+  configured: boolean;
+  model: string;
+  dailyLimit: number;
+  usedToday: number;
+  remainingToday: number;
+}
+
+export interface ExtractedWord {
+  hanzi: string;
+  pinyin: string;
+  translation: string;
+  radicals: string;
+  mnemonic: string;
+  example_zh: string;
+  example_pinyin: string;
+  example_ru: string;
+  alreadyExists?: boolean;
+}
+
 export interface UserSettings {
   dailyGoal: number;
   ttsEngine: 'server' | 'browser';
@@ -178,6 +198,17 @@ export const api = {
     request<{ word: WordItem }>('/api/words', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  createWordsBatch: (words: ExtractedWord[]) =>
+    request<{ ok: boolean; addedCount: number; skippedCount: number }>('/api/words/batch', {
+      method: 'POST',
+      body: JSON.stringify({ words }),
+    }),
+  getAiStatus: () => request<AiStatus>('/api/ai/status'),
+  extractPhoto: (imageDataUrl: string) =>
+    request<{ words: ExtractedWord[]; quota: AiStatus }>('/api/ai/extract-photo', {
+      method: 'POST',
+      body: JSON.stringify({ imageDataUrl }),
     }),
   updateWord: (id: number, payload: Partial<WordItem>) =>
     request<{ word: WordItem }>(`/api/words/${id}`, {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   BookOpen,
+  Camera,
   Layers,
   PenTool,
   Plus,
@@ -13,6 +14,7 @@ import { useRouter } from 'vue-router';
 import { api, type LessonSummary, type WordItem } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
 import HanziCanvas from '@/components/HanziCanvas.vue';
+import PhotoImportModal from '@/components/PhotoImportModal.vue';
 import ToneText from '@/components/ToneText.vue';
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock';
 import { extractChineseChars } from '@/utils/pinyin';
@@ -32,8 +34,9 @@ const activeCharIdx = ref(0);
 const editingMnemonic = ref('');
 const savingMnemonic = ref(false);
 
-// Add word modal
+// Add word modal & Photo import modal
 const showAddModal = ref(false);
+const showPhotoModal = ref(false);
 const addError = ref('');
 const adding = ref(false);
 const newWord = ref({
@@ -132,6 +135,12 @@ async function handleCreateWord() {
   }
 }
 
+async function handlePhotoImported() {
+  selectedHsk.value = 'custom';
+  selectedLesson.value = 'custom';
+  await Promise.all([loadLessons(), loadWords()]);
+}
+
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 watch(search, () => {
   if (searchTimer) clearTimeout(searchTimer);
@@ -167,12 +176,21 @@ onMounted(async () => {
 
       <button
         type="button"
+        class="cozy-btn cozy-btn-soft px-3 py-2.5 text-xs sm:text-sm shrink-0"
+        title="Распознать слова с фото"
+        @click="showPhotoModal = true"
+      >
+        <Camera class="w-4 h-4 text-[var(--accent)]" />
+        <span>Из фото</span>
+      </button>
+
+      <button
+        type="button"
         class="cozy-btn cozy-btn-primary px-3.5 py-2.5 text-xs sm:text-sm shrink-0"
         @click="showAddModal = true"
       >
         <Plus class="w-4 h-4" />
-        <span class="hidden sm:inline">Добавить слово</span>
-        <span class="sm:hidden">Своё</span>
+        <span class="hidden sm:inline">Добавить</span>
       </button>
     </div>
 
@@ -515,5 +533,11 @@ onMounted(async () => {
         </form>
       </div>
     </div>
+
+    <PhotoImportModal
+      :open="showPhotoModal"
+      @close="showPhotoModal = false"
+      @imported="handlePhotoImported"
+    />
   </div>
 </template>
