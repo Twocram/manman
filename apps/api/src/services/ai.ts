@@ -13,7 +13,7 @@ export interface ExtractedWord {
 }
 
 const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1';
-const DEFAULT_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
+const DEFAULT_VISION_MODEL = 'qwen/qwen3.8-27b';
 const DEFAULT_DAILY_LIMIT = 20;
 
 export function getAiConfig() {
