@@ -272,25 +272,9 @@ async function savePin(clear = false) {
         </span>
       </div>
 
-      <div v-if="aiStatus?.configured && aiStatus.features" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <div
-          v-for="item in [
-            { label: 'Слова из фото', q: aiStatus.features.photo_scan },
-            { label: 'Заполнение слов', q: aiStatus.features.enrich },
-            { label: 'Объяснения', q: aiStatus.features.explain },
-            { label: 'Произношение', q: aiStatus.features.pronunciation },
-            { label: 'AI-диалоги', q: aiStatus.features.chat },
-          ]"
-          :key="item.label"
-          class="rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] px-3 py-2"
-        >
-          <p class="text-[11px] text-[var(--text-muted)]">{{ item.label }}</p>
-          <p class="text-xs font-bold mt-0.5">
-            {{ item.q.usedToday }} / {{ item.q.dailyLimit }}
-            <span class="font-normal text-[var(--text-secondary)]">сегодня</span>
-          </p>
-        </div>
-      </div>
+      <p v-if="aiStatus?.configured" class="text-xs text-[var(--text-secondary)] leading-relaxed">
+        Работают распознавание слов с фото, автозаполнение карточек, объяснения слов, проверка произношения и AI-диалоги.
+      </p>
 
       <p v-else class="text-xs text-[var(--text-secondary)] leading-relaxed">
         Для AI-функций добавьте бесплатный ключ Groq (<code>AI_API_KEY</code>) в <code>.env</code> на сервере.

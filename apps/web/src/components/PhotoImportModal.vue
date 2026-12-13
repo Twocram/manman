@@ -84,7 +84,6 @@ async function handleFileChange(e: Event) {
     previewUrl.value = dataUrl;
 
     const res = await api.extractPhoto(dataUrl);
-    aiStatus.value = res.quota;
 
     if (res.words.length === 0) {
       errorMsg.value =
@@ -199,7 +198,7 @@ watch(
           <button
             type="button"
             class="cozy-btn cozy-btn-primary py-4 px-4 rounded-2xl flex-col gap-2"
-            :disabled="aiStatus !== null && (!aiStatus.configured || aiStatus.remainingToday <= 0)"
+            :disabled="aiStatus !== null && !aiStatus.configured"
             @click="cameraInputRef?.click()"
           >
             <Camera class="w-6 h-6" />
@@ -209,7 +208,7 @@ watch(
           <button
             type="button"
             class="cozy-btn cozy-btn-soft py-4 px-4 rounded-2xl flex-col gap-2"
-            :disabled="aiStatus !== null && (!aiStatus.configured || aiStatus.remainingToday <= 0)"
+            :disabled="aiStatus !== null && !aiStatus.configured"
             @click="fileInputRef?.click()"
           >
             <ImagePlus class="w-6 h-6 text-[var(--accent)]" />
@@ -221,15 +220,12 @@ watch(
           {{ errorMsg }}
         </p>
 
-        <div
+        <p
           v-if="aiStatus && aiStatus.configured"
-          class="flex items-center justify-between text-xs text-[var(--text-muted)] pt-1"
+          class="text-xs text-[var(--text-muted)] pt-1"
         >
-          <span>Поддерживаются печатный текст, скриншоты и аккуратный почерк</span>
-          <span class="shrink-0 ml-2 font-semibold text-[var(--text-secondary)]">
-            {{ aiStatus.remainingToday }} / {{ aiStatus.dailyLimit }} сегодня
-          </span>
-        </div>
+          Поддерживаются печатный текст, скриншоты и аккуратный почерк
+        </p>
       </template>
 
       <!-- PHASE 2: SCANNING -->

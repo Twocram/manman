@@ -4,7 +4,7 @@ import {
   enrichWordInput,
   explainWord,
   extractWordsFromPhoto,
-  getAllAiQuotas,
+  getAiStatus,
   runAiDialogueTurn,
   transcribeChineseAudio,
 } from '../services/ai';
@@ -20,7 +20,7 @@ function handleAiError(err: unknown, set: { status?: number | string }) {
 }
 
 export const aiRoutes = new Elysia({ prefix: '/api/ai' })
-  .get('/status', () => getAllAiQuotas())
+  .get('/status', () => getAiStatus())
   .post(
     '/extract-photo',
     async ({ body, set }) => {

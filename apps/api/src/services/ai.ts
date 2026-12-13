@@ -58,14 +58,6 @@ export function getAiConfig() {
   const chatModel = (process.env.AI_CHAT_MODEL || visionModel || DEFAULT_CHAT_MODEL).trim();
   const whisperModel = (process.env.AI_WHISPER_MODEL || DEFAULT_WHISPER_MODEL).trim();
 
-  const limits: Record<AiFeature, number> = {
-    photo_scan: Math.max(1, Number(process.env.AI_DAILY_LIMIT || 20)),
-    enrich: Math.max(1, Number(process.env.AI_ENRICH_LIMIT || 40)),
-    explain: Math.max(1, Number(process.env.AI_EXPLAIN_LIMIT || 40)),
-    pronunciation: Math.max(1, Number(process.env.AI_PRONUNCIATION_LIMIT || 50)),
-    chat: Math.max(1, Number(process.env.AI_CHAT_LIMIT || 50)),
-  };
-
   return {
     configured: apiKey.length > 0,
     apiKey,
@@ -73,7 +65,6 @@ export function getAiConfig() {
     visionModel,
     chatModel,
     whisperModel,
-    limits,
   };
 }
 
@@ -81,77 +72,22 @@ function getTodayDateStr(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function getAiQuota(feature: AiFeature = 'photo_scan') {
+export function getAiStatus() {
   const cfg = getAiConfig();
-  const today = getTodayDateStr();
-  const row = db
-    .query<{ count: number }, [string, string]>(
-      'SELECT count FROM ai_usage WHERE date = ? AND feature = ?'
-    )
-    .get(today, feature);
-
-  const usedToday = row?.count ?? 0;
-  const dailyLimit = cfg.limits[feature];
-  return {
-    configured: cfg.configured,
-    model: cfg.visionModel,
-    dailyLimit,
-    usedToday,
-    remainingToday: Math.max(0, dailyLimit - usedToday),
-  };
-}
-
-export function getAllAiQuotas() {
-  const cfg = getAiConfig();
-  const today = getTodayDateStr();
-  const rows = db
-    .query<{ feature: string; count: number }, [string]>(
-      'SELECT feature, count FROM ai_usage WHERE date = ?'
-    )
-    .all(today);
-
-  const usedMap = new Map(rows.map((r) => [r.feature, r.count]));
-  const features = (['photo_scan', 'enrich', 'explain', 'pronunciation', 'chat'] as AiFeature[]).reduce(
-    (acc, f) => {
-      const used = usedMap.get(f) ?? 0;
-      const limit = cfg.limits[f];
-      acc[f] = {
-        usedToday: used,
-        dailyLimit: limit,
-        remainingToday: Math.max(0, limit - used),
-      };
-      return acc;
-    },
-    {} as Record<AiFeature, { usedToday: number; dailyLimit: number; remainingToday: number }>
-  );
-
-  // Backward-compatible top-level fields for photo_scan
   return {
     configured: cfg.configured,
     model: cfg.chatModel,
     whisperModel: cfg.whisperModel,
-    dailyLimit: features.photo_scan.dailyLimit,
-    usedToday: features.photo_scan.usedToday,
-    remainingToday: features.photo_scan.remainingToday,
-    features,
   };
 }
 
-function assertAiReady(feature: AiFeature) {
+function assertAiReady() {
   const cfg = getAiConfig();
   if (!cfg.configured) {
     throw new AiError(
       'AI_NOT_CONFIGURED',
       'AI-ключ ещё не настроен на сервере (добавьте AI_API_KEY в .env)',
       503
-    );
-  }
-  const quota = getAiQuota(feature);
-  if (quota.remainingToday <= 0) {
-    throw new AiError(
-      'AI_LIMIT_REACHED',
-      `Дневной лимит для этой AI-функции исчерпан (${quota.dailyLimit} в день). Завтра лимит обновится!`,
-      429
     );
   }
   return cfg;
@@ -233,9 +169,8 @@ If no Chinese characters are visible in the photo, return {"words": []}.`;
 
 export async function extractWordsFromPhoto(imageDataUrl: string): Promise<{
   words: ExtractedWord[];
-  quota: ReturnType<typeof getAiQuota>;
 }> {
-  const cfg = assertAiReady('photo_scan');
+  const cfg = assertAiReady();
 
   if (!/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
     throw new AiError('INVALID_IMAGE', 'Нужно изображение в формате JPG, PNG или WebP', 400);
@@ -301,20 +236,18 @@ export async function extractWordsFromPhoto(imageDataUrl: string): Promise<{
 
   return {
     words: enriched,
-    quota: getAiQuota('photo_scan'),
   };
 }
 
 // ================= 2. SMART CARD AUTO-FILL (ENRICH) =================
 export async function enrichWordInput(input: string): Promise<{
   word: ExtractedWord;
-  quota: ReturnType<typeof getAiQuota>;
 }> {
   const query = input.trim().slice(0, 80);
   if (!query) {
     throw new AiError('EMPTY_INPUT', 'Введите слово по-русски, иероглиф или пиньинь', 400);
   }
-  const cfg = assertAiReady('enrich');
+  const cfg = assertAiReady();
 
   const parsed = await callJsonChatCompletion<Record<string, unknown>>(
     [
@@ -359,14 +292,12 @@ Return ONLY valid JSON for the single most natural everyday Simplified Chinese w
       example_pinyin: String(parsed.example_pinyin ?? '').trim().slice(0, 220),
       example_ru: String(parsed.example_ru ?? '').trim().slice(0, 220),
     },
-    quota: getAiQuota('enrich'),
   };
 }
 
 // ================= 3. EXPLAIN WORD SIMPLY (CACHED IN SQLITE) =================
 export async function explainWord(wordId: number): Promise<{
   explanation: WordExplanation;
-  quota: ReturnType<typeof getAiQuota>;
 }> {
   const word = db
     .query<{ id: number; hanzi: string; pinyin: string; translation: string; example_zh: string }, [number]>(
@@ -386,11 +317,10 @@ export async function explainWord(wordId: number): Promise<{
   if (cachedRow) {
     return {
       explanation: { ...(JSON.parse(cachedRow.value_json) as WordExplanation), cached: true },
-      quota: getAiQuota('explain'),
     };
   }
 
-  const cfg = assertAiReady('explain');
+  const cfg = assertAiReady();
 
   const parsed = await callJsonChatCompletion<WordExplanation>(
     [
@@ -436,7 +366,6 @@ Return ONLY valid JSON in Russian:
 
   return {
     explanation: { ...explanation, cached: false },
-    quota: getAiQuota('explain'),
   };
 }
 
@@ -468,9 +397,8 @@ export async function transcribeChineseAudio(
   targetHanzi?: string
 ): Promise<{
   result: PronunciationResult;
-  quota: ReturnType<typeof getAiQuota>;
 }> {
-  const cfg = assertAiReady('pronunciation');
+  const cfg = assertAiReady();
 
   if (audioFile.size === 0 || audioFile.size > 8 * 1024 * 1024) {
     throw new AiError('INVALID_AUDIO', 'Аудиозапись пустая или слишком длинная (макс. 8 МБ)', 400);
@@ -513,7 +441,6 @@ export async function transcribeChineseAudio(
         score: transcript.length > 0 ? 100 : 0,
         feedback: transcript ? 'Речь распознана!' : 'Не удалось расслышать, попробуйте ещё раз.',
       },
-      quota: getAiQuota('pronunciation'),
     };
   }
 
@@ -542,7 +469,6 @@ export async function transcribeChineseAudio(
       score: matched ? Math.max(score, 90) : score,
       feedback,
     },
-    quota: getAiQuota('pronunciation'),
   };
 }
 
@@ -562,9 +488,8 @@ export async function runAiDialogueTurn(params: {
   userMessage?: string;
 }): Promise<{
   reply: AiChatReply;
-  quota: ReturnType<typeof getAiQuota>;
 }> {
-  const cfg = assertAiReady('chat');
+  const cfg = assertAiReady();
   const scenarioDesc = SCENARIO_PROMPTS[params.scenario] || SCENARIO_PROMPTS.free;
   const trimmedHistory = params.history.slice(-10);
 
@@ -634,7 +559,6 @@ Rules:
 
   return {
     reply,
-    quota: getAiQuota('chat'),
   };
 }
 

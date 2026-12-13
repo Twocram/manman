@@ -76,26 +76,10 @@ export interface DialogueItem {
   vocab: DialogueVocab[];
 }
 
-export interface AiFeatureQuota {
-  usedToday: number;
-  dailyLimit: number;
-  remainingToday: number;
-}
-
 export interface AiStatus {
   configured: boolean;
   model: string;
   whisperModel?: string;
-  dailyLimit: number;
-  usedToday: number;
-  remainingToday: number;
-  features?: {
-    photo_scan: AiFeatureQuota;
-    enrich: AiFeatureQuota;
-    explain: AiFeatureQuota;
-    pronunciation: AiFeatureQuota;
-    chat: AiFeatureQuota;
-  };
 }
 
 export interface ExtractedWord {
@@ -252,17 +236,17 @@ export const api = {
     }),
   getAiStatus: () => request<AiStatus>('/api/ai/status'),
   extractPhoto: (imageDataUrl: string) =>
-    request<{ words: ExtractedWord[]; quota: AiStatus }>('/api/ai/extract-photo', {
+    request<{ words: ExtractedWord[] }>('/api/ai/extract-photo', {
       method: 'POST',
       body: JSON.stringify({ imageDataUrl }),
     }),
   enrichWord: (input: string) =>
-    request<{ word: ExtractedWord; quota: AiStatus }>('/api/ai/enrich-word', {
+    request<{ word: ExtractedWord }>('/api/ai/enrich-word', {
       method: 'POST',
       body: JSON.stringify({ input }),
     }),
   explainWord: (wordId: number) =>
-    request<{ explanation: WordExplanation; quota: AiStatus }>('/api/ai/explain', {
+    request<{ explanation: WordExplanation }>('/api/ai/explain', {
       method: 'POST',
       body: JSON.stringify({ wordId }),
     }),
@@ -287,7 +271,7 @@ export const api = {
           `HTTP ${res.status}`
       );
     }
-    return data as { result: PronunciationResult; quota: AiStatus };
+    return data as { result: PronunciationResult };
   },
   aiChat: (payload: {
     scenario: string;
@@ -295,7 +279,7 @@ export const api = {
     history: AiChatTurn[];
     userMessage?: string;
   }) =>
-    request<{ reply: AiChatReply; quota: AiStatus }>('/api/ai/chat', {
+    request<{ reply: AiChatReply }>('/api/ai/chat', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
