@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FAF6F0" />
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#C85A46" />
+  <rect x="66" y="66" width="380" height="380" rx="68" fill="none" stroke="#FAF6F0" stroke-width="8" stroke-opacity="0.45" />
+  <text
+    x="256"
+    y="328"
+    text-anchor="middle"
+    font-family="'Songti SC', 'PingFang SC', 'Noto Serif SC', serif"
+    font-size="248"
+    font-weight="600"
+    fill="#FAF6F0"
+  >慢</text>
+</svg>

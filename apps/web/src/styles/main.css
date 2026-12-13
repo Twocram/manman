@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #faf6f0;
+  --bg-surface: #fffdf9;
+  --bg-soft: #f3ece1;
+  --bg-muted: #ebe2d4;
+  --border-subtle: #e7ddd0;
+  --border-strong: #d8cab8;
+
+  --text-primary: #2c2623;
+  --text-secondary: #685d55;
+  --text-muted: #988b80;
+
+  --accent: #c85a46;
+  --accent-hover: #b44c39;
+  --accent-soft: #f8e6e2;
+
+  --sage: #588157;
+  --sage-soft: #e6f0e6;
+  --amber: #c98234;
+  --amber-soft: #f8ecd9;
+
+  /* Tone colors — warm, legible, gentle on the eyes */
+  --tone-1: #c84b3e; /* 1st tone: cinnabar red */
+  --tone-2: #4a8b5c; /* 2nd tone: bamboo green */
+  --tone-3: #3b6ea5; /* 3rd tone: indigo ink */
+  --tone-4: #8c4d94; /* 4th tone: plum */
+  --tone-0: #8f8479; /* neutral tone */
+
+  --shadow-card: 0 4px 20px rgba(44, 38, 35, 0.05), 0 1px 3px rgba(44, 38, 35, 0.04);
+  --shadow-float: 0 12px 32px rgba(44, 38, 35, 0.1);
+}
+
+[data-theme="dark"] {
+  --bg-page: #191715;
+  --bg-surface: #23201d;
+  --bg-soft: #2c2824;
+  --bg-muted: #37312c;
+  --border-subtle: #35302b;
+  --border-strong: #49423b;
+
+  --text-primary: #f4eee6;
+  --text-secondary: #bcb1a5;
+  --text-muted: #8a7f74;
+
+  --accent: #df7460;
+  --accent-hover: #ea8673;
+  --accent-soft: rgba(223, 116, 96, 0.16);
+
+  --sage: #7eb07c;
+  --sage-soft: rgba(126, 176, 124, 0.16);
+  --amber: #e2a458;
+  --amber-soft: rgba(226, 164, 88, 0.16);
+
+  --tone-1: #ee7c70;
+  --tone-2: #7ec490;
+  --tone-3: #7cb0e8;
+  --tone-4: #c68ed0;
+  --tone-0: #9f9489;
+
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+}
+
+.font-hanzi {
+  font-family:
+    'PingFang SC', 'Hiragino Sans GB', 'Songti SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+
+.font-hanzi-serif {
+  font-family:
+    'Songti SC', 'STSong', 'Noto Serif SC', 'PingFang SC', serif;
+}
+
+.cozy-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  border-radius: 1.25rem;
+}
+
+.cozy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+  cursor: pointer;
+}
+
+.cozy-btn:active {
+  transform: scale(0.97);
+}
+
+.cozy-btn-primary {
+  background-color: var(--accent);
+  color: #fffdf9;
+}
+
+.cozy-btn-primary:hover {
+  background-color: var(--accent-hover);
+}
+
+.cozy-btn-soft {
+  background-color: var(--bg-soft);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.cozy-btn-soft:hover {
+  background-color: var(--bg-muted);
+}
+
+.tone-1 {
+  color: var(--tone-1);
+}
+.tone-2 {
+  color: var(--tone-2);
+}
+.tone-3 {
+  color: var(--tone-3);
+}
+.tone-4 {
+  color: var(--tone-4);
+}
+.tone-0 {
+  color: var(--tone-0);
+}
+
+/* Safe area padding for iPhone PWA */
+.safe-bottom {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+/* Writing grid background (Tian Zi Ge — 田字格) */
+.tian-zi-ge {
+  background-color: var(--bg-surface);
+  background-image:
+    linear-gradient(to right, transparent 49.6%, var(--border-subtle) 49.6%, var(--border-subtle) 50.4%, transparent 50.4%),
+    linear-gradient(to bottom, transparent 49.6%, var(--border-subtle) 49.6%, var(--border-subtle) 50.4%, transparent 50.4%),
+    linear-gradient(45deg, transparent 49.7%, var(--border-subtle) 49.7%, var(--border-subtle) 50.3%, transparent 50.3%),
+    linear-gradient(-45deg, transparent 49.7%, var(--border-subtle) 49.7%, var(--border-subtle) 50.3%, transparent 50.3%);
+}

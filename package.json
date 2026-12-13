@@ -1,0 +1,15 @@
+{
+  "name": "manman",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel dev:api dev:web",
+    "dev:api": "bun --filter @manman/api dev",
+    "dev:web": "bun --filter @manman/web dev",
+    "build": "bun --filter @manman/web build",
+    "start": "NODE_ENV=production bun --filter @manman/api start",
+    "typecheck": "bun --filter @manman/api typecheck && bun --filter @manman/web typecheck"
+  }
+}
