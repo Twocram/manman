@@ -1,23 +1,23 @@
-# 慢慢 (Mànmàn) — Китайский не спеша
+# 慢慢 (Mànmàn) — Learn Chinese, Slowly
 
-Уютное PWA-приложение для изучения китайского языка (iPhone + MacBook).
+A cozy Progressive Web App (PWA) for learning Mandarin Chinese across iPhone and MacBook.
 
-## Стек
+## Tech Stack
 
 - **Frontend:** Vite+ (`vite-plus`), Vue 3, TypeScript, Tailwind CSS v4, `vite-plugin-pwa`, `hanzi-writer`
-- **Backend:** Bun, ElysiaJS, TypeScript, `bun:sqlite`, `edge-tts-universal`, `hanzi-writer-data`
+- **Backend:** Bun, ElysiaJS, TypeScript, `bun:sqlite`, `hanzi-writer-data`
 
-## Что готово в 1-й итерации
+## Features (Iteration 1)
 
-- **Стартовый курс HSK 1** — 10 коротких тематических уроков (100+ базовых слов) с пиньинем, ключами, мнемониками и примерами на русском.
-- **Карточки с интервальным повторением (SRS)** — синхронизация через SQLite, цветовая подсветка тонов, горячие клавиши на MacBook (`Space`, `1-4`, `R`, `S`).
-- **Прописи (`hanzi-writer`)** — порядок черт, обводка с подсказками и проверка по памяти. Контуры иероглифов раздаются локально с бэкенда (`/api/hanzi/:char`) без внешних CDN и кэшируются в PWA.
-- **Пиньинь и тренажёр тонов** — интерактивная таблица слогов с подсказками на русском и тренажёр угадывания тонов на слух.
-- **Озвучка** — Edge TTS (`zh-CN-XiaoxiaoNeural`, обычная и медленная 0.7×) с кэшированием `.mp3` в `data/audio/` и автофолбеком на встроенные голоса Apple (`Web Speech API`).
-- **Свои слова** — добавление собственных слов с уроков и редактирование заметок/мнемоник.
-- **Защита PIN-кодом** — настраивается в «Настройках» или через `APP_PIN` в `.env`.
+- **HSK 1–3 Curriculum** — 170 words organized into bite-sized thematic lessons with tone-colored pinyin, radical breakdowns, mnemonics, and example sentences, plus custom vocabulary ("My Words").
+- **Spaced Repetition Flashcards (SRS)** — synced via SQLite with interval previews, desktop keyboard shortcuts (`Space`, `1–4`, `R`, `S`), and mobile-friendly controls.
+- **Character Writing Practice** — powered by `hanzi-writer` with stroke order served locally from `/api/hanzi/:char` (no external CDN required, cached offline by the PWA) in Animation, Trace, and Memory Quiz modes.
+- **Pinyin & Tone Trainer** — interactive beginner syllable table with pronunciation tips plus an audio tone-recognition quiz.
+- **Dialogues with Audio** — HSK 1–3 everyday dialogues with full sequential playback, per-line audio, `0.7×` slow mode, and toggleable pinyin/translation.
+- **Audio Engine** — Youdao Chinese Dictionary TTS with Google TTS fallback, disk caching in `data/audio/`, and automatic client fallback to built-in Apple Web Speech API offline.
+- **Optional PIN Protection** — configurable in Settings or via `APP_PIN` in `.env`.
 
-## Быстрый старт (локально)
+## Local Development
 
 ```bash
 bun install
@@ -25,19 +25,19 @@ cp .env.example .env
 bun run dev
 ```
 
-- Фронт (Vite+): `http://localhost:5173`
-- Бэкенд (Elysia): `http://localhost:3001`
+- Frontend (Vite+): `http://localhost:5173`
+- Backend (Elysia): `http://localhost:3001`
 
-## Продакшн-сборка (один процесс на VPS)
+## Production Build (Single Process)
 
 ```bash
 bun run build
 bun run start
 ```
 
-В продакшне Elysia сама раздаёт собранную PWA из `apps/web/dist` и хранит базу в `data/app.db`, а кэш озвучки в `data/audio/`.
+In production, Elysia serves the built PWA from `apps/web/dist`, stores the SQLite database in `data/app.db`, and caches synthesized audio in `data/audio/`.
 
-### Пример Caddyfile для HTTPS на VPS (нужен для PWA на iPhone)
+### Example Caddyfile (HTTPS for iOS PWA & Microphone)
 
 ```caddyfile
 chinese.example.com {
@@ -45,9 +45,9 @@ chinese.example.com {
 }
 ```
 
-## План на 2-ю итерацию (AI / Groq)
+## Roadmap (Iteration 2 — AI / Groq)
 
-- Автозаполнение карточек (пиньинь, радикалы, мнемоника, 2 простых примера) с сохранением в SQLite.
-- Проверка произношения через микрофон (`whisper-large-v3-turbo` на Groq).
-- Мини-диалоги по сценариям для новичков.
-- Дневные лимиты (`ai_usage` в SQLite уже подготовлена) + поддержка `AI_PROXY_URL` / `AI_BASE_URL` для РФ VPS.
+- AI-assisted flashcard creation (pinyin, radical breakdown, mnemonics, and beginner examples) cached in SQLite.
+- Pronunciation practice via microphone using Groq Whisper (`whisper-large-v3-turbo`).
+- Interactive AI mini-dialogues with gentle feedback.
+- Daily usage quotas (`ai_usage` table) and optional `AI_PROXY_URL` / `AI_BASE_URL` support.
