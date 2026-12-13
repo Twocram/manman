@@ -10,6 +10,13 @@ import {
 
 const NINETY_DAYS = 60 * 60 * 24 * 90;
 
+function isHttpsRequest(request: Request, headers: Record<string, string | undefined>): boolean {
+  return (
+    headers['x-forwarded-proto'] === 'https' ||
+    request.url.startsWith('https://')
+  );
+}
+
 export const authRoutes = new Elysia({ prefix: '/api/auth' })
   .get('/status', ({ cookie }) => {
     const token = cookie[SESSION_COOKIE]?.value as string | undefined;
@@ -19,7 +26,7 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
   })
   .post(
     '/login',
-    ({ body, cookie, set }) => {
+    ({ body, cookie, set, request, headers }) => {
       if (!verifyPin(body.pin)) {
         set.status = 401;
         return { ok: false, error: 'Неверный PIN-код' };
@@ -29,7 +36,7 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
         value: token,
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        secure: isHttpsRequest(request, headers),
         path: '/',
         maxAge: NINETY_DAYS,
       });
@@ -53,7 +60,7 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
   })
   .post(
     '/pin',
-    ({ body, cookie, set }) => {
+    ({ body, cookie, set, request, headers }) => {
       const token = cookie[SESSION_COOKIE]?.value as string | undefined;
       if (isPinEnabled() && !verifySessionToken(token)) {
         set.status = 401;
@@ -73,7 +80,7 @@ export const authRoutes = new Elysia({ prefix: '/api/auth' })
           value: createSessionToken(),
           httpOnly: true,
           sameSite: 'lax',
-          secure: process.env.NODE_ENV === 'production',
+          secure: isHttpsRequest(request, headers),
           path: '/',
           maxAge: NINETY_DAYS,
         });

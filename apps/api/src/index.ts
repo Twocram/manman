@@ -23,6 +23,7 @@ seedDialoguesIfMissing();
 const WEB_DIST_DIR = resolve(import.meta.dir, '../../web/dist');
 const IS_PROD = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3001);
+const HOST = process.env.HOST || '0.0.0.0';
 
 const app = new Elysia()
   .use(
@@ -104,8 +105,8 @@ if (IS_PROD || existsSync(join(WEB_DIST_DIR, 'index.html'))) {
   });
 }
 
-app.listen({ port: PORT, hostname: '0.0.0.0' });
+app.listen({ port: PORT, hostname: HOST });
 
-console.log(`🏮 慢慢 (Mànmàn) API running at http://localhost:${PORT}`);
+console.log(`🏮 慢慢 (Mànmàn) API running at http://${HOST}:${PORT}`);
 
 export type App = typeof app;

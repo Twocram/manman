@@ -1,0 +1,79 @@
+name: CI & Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck API & Web
+        run: bun run typecheck
+
+      - name: Build PWA frontend
+        run: bun run build
+
+      - name: Configure SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync code & API dependencies on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$VPS_USER@$VPS_HOST" '
+            set -euo pipefail
+            git -C /opt/manman fetch origin main
+            git -C /opt/manman reset --hard origin/main
+            mkdir -p /opt/manman/apps/web/dist /opt/manman/data/audio
+            cd /opt/manman && /usr/local/bin/bun install --production --filter @manman/api --frozen-lockfile
+          '
+
+      - name: Upload built PWA frontend
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key" \
+            apps/web/dist/ \
+            "$VPS_USER@$VPS_HOST:/opt/manman/apps/web/dist/"
+
+      - name: Restart service & verify health
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$VPS_USER@$VPS_HOST" '
+            set -euo pipefail
+            systemctl restart manman.service
+            sleep 2
+            systemctl is-active --quiet manman.service
+            curl -fsS http://127.0.0.1:3200/api/health
+            echo ""
+          '
