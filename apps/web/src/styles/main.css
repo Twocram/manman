@@ -106,31 +106,33 @@
   --shadow-hover: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
 }
 
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  letter-spacing: -0.015em;
-  color: var(--text-primary);
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+  }
 }
 
 .font-display {
@@ -171,6 +173,13 @@ h4 {
   color: var(--stage-fg);
   border: 1px solid var(--stage-border);
   border-radius: var(--r-lg);
+}
+
+.celadon-stage h1,
+.celadon-stage h2,
+.celadon-stage h3,
+.celadon-stage h4 {
+  color: var(--stage-fg);
 }
 
 /* Interactive studio card (subtle porcelain lift on fine pointer) */
@@ -483,7 +492,7 @@ h4 {
   display: none;
 }
 
-/* Quiet view transition */
+/* Quiet view transition (backwards-only so transform never lingers to trap position:fixed) */
 @keyframes viewFadeIn {
   from {
     opacity: 0;
@@ -496,7 +505,7 @@ h4 {
 }
 
 .view-enter {
-  animation: viewFadeIn 0.24s var(--ease) both;
+  animation: viewFadeIn 0.24s var(--ease) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

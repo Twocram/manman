@@ -127,11 +127,12 @@ watch(
 </script>
 
 <template>
-  <div
-    v-if="open"
-    class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
-    @click.self="close"
-  >
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
+      @click.self="close"
+    >
     <div
       class="surface w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none rounded-t-[var(--r-lg)] sm:rounded-[var(--r-lg)] p-6 pb-8 sm:pb-6 space-y-5"
       style="-webkit-overflow-scrolling: touch"
@@ -347,5 +348,6 @@ watch(
         </div>
       </template>
     </div>
-  </div>
+    </div>
+  </Teleport>
 </template>
