@@ -48,6 +48,7 @@ export const studyRoutes = new Elysia({ prefix: '/api/study' })
           new_count: number;
           learned_count: number;
           writing_mastered: number;
+          hard_count: number;
         },
         [string]
       >(
@@ -57,7 +58,15 @@ export const studyRoutes = new Elysia({ prefix: '/api/study' })
           SUM(CASE WHEN rs.next_review_at IS NOT NULL AND rs.next_review_at <= ? THEN 1 ELSE 0 END) AS due_count,
           SUM(CASE WHEN rs.next_review_at IS NULL THEN 1 ELSE 0 END) AS new_count,
           SUM(CASE WHEN COALESCE(rs.reps, 0) > 0 THEN 1 ELSE 0 END) AS learned_count,
-          SUM(CASE WHEN COALESCE(rs.writing_mastery, 0) >= 80 THEN 1 ELSE 0 END) AS writing_mastered
+          SUM(CASE WHEN COALESCE(rs.writing_mastery, 0) >= 80 THEN 1 ELSE 0 END) AS writing_mastered,
+          SUM(
+            CASE
+              WHEN COALESCE(rs.lapses, 0) > 0
+                OR (COALESCE(rs.reps, 0) > 0 AND COALESCE(rs.ease_factor, 2.5) < 2.2)
+                OR (COALESCE(rs.writing_reps, 0) > 0 AND COALESCE(rs.writing_mastery, 0) < 80)
+              THEN 1 ELSE 0
+            END
+          ) AS hard_count
         FROM words w
         LEFT JOIN review_state rs ON rs.word_id = w.id
         `
@@ -128,6 +137,7 @@ export const studyRoutes = new Elysia({ prefix: '/api/study' })
       newCount: totals?.new_count ?? 0,
       learnedCount: totals?.learned_count ?? 0,
       writingMastered: totals?.writing_mastered ?? 0,
+      hardCount: totals?.hard_count ?? 0,
       todayReviews: todayRow?.count ?? 0,
       dailyGoal: Number(goalRow?.value ?? 15),
       streakDays: calculateStreak(activeDates),
@@ -184,12 +194,25 @@ export const studyRoutes = new Elysia({ prefix: '/api/study' })
              LIMIT ?`
           )
           .all(nowIso, limit);
+      } else if (mode === 'hard') {
+        cards = db
+          .query<WordWithProgress, [number]>(
+            `${baseSelect}
+             WHERE (
+               COALESCE(rs.lapses, 0) > 0
+               OR (COALESCE(rs.reps, 0) > 0 AND COALESCE(rs.ease_factor, 2.5) < 2.2)
+               OR (COALESCE(rs.writing_reps, 0) > 0 AND COALESCE(rs.writing_mastery, 0) < 80)
+             ) ${hskClause}
+             ORDER BY COALESCE(rs.lapses, 0) DESC, COALESCE(rs.ease_factor, 2.5) ASC, COALESCE(rs.writing_mastery, 100) ASC
+             LIMIT ?`
+          )
+          .all(limit);
       } else if (mode === 'new') {
         cards = db
           .query<WordWithProgress, [number]>(
             `${baseSelect}
              WHERE rs.next_review_at IS NULL ${hskClause}
-             ORDER BY w.lesson_order ASC, w.id ASC
+             ORDER BY COALESCE(w.hsk_level, 0) ASC, w.lesson_order ASC, w.id ASC
              LIMIT ?`
           )
           .all(limit);
@@ -218,7 +241,7 @@ export const studyRoutes = new Elysia({ prefix: '/api/study' })
             .query<WordWithProgress, [number]>(
               `${baseSelect}
                WHERE rs.next_review_at IS NULL ${hskClause}
-               ORDER BY w.lesson_order ASC, w.id ASC
+               ORDER BY COALESCE(w.hsk_level, 0) ASC, w.lesson_order ASC, w.id ASC
                LIMIT ?`
             )
             .all(remaining);

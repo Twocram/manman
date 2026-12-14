@@ -7,6 +7,7 @@ import { initSchema } from './db/schema';
 import { seedDialoguesIfMissing } from './db/seed-dialogues';
 import { seedHsk1IfEmpty } from './db/seed-hsk1';
 import { seedHsk23IfMissing } from './db/seed-hsk23';
+import { seedExpandedHskIfMissing } from './db/seed-hsk-expanded';
 import { seedDailyPhrasesIfEmpty } from './db/seed-phrases';
 import { seedStoriesIfEmpty } from './db/seed-stories';
 import { aiRoutes } from './routes/ai';
@@ -24,6 +25,7 @@ import { isPinEnabled, SESSION_COOKIE, verifySessionToken } from './services/aut
 initSchema();
 seedHsk1IfEmpty();
 seedHsk23IfMissing();
+seedExpandedHskIfMissing();
 seedDialoguesIfMissing();
 seedDailyPhrasesIfEmpty();
 seedStoriesIfEmpty();

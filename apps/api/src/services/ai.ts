@@ -1,6 +1,12 @@
 import { db } from '../db/schema';
 
-export type AiFeature = 'photo_scan' | 'enrich' | 'explain' | 'pronunciation' | 'chat';
+export type AiFeature =
+  | 'photo_scan'
+  | 'text_import'
+  | 'enrich'
+  | 'explain'
+  | 'pronunciation'
+  | 'chat';
 
 export interface ExtractedWord {
   hanzi: string;
@@ -662,6 +668,143 @@ Rules:
     title_ru: String(parsed.title_ru ?? '').trim(),
     sentences,
   };
+}
+
+// ================= 7. BULK TEXT LIST IMPORT =================
+function parseSimpleTextLines(rawText: string): ExtractedWord[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !/^#/.test(l))
+    .slice(0, 30);
+
+  const out: ExtractedWord[] = [];
+  const seen = new Set<string>();
+
+  for (const line of lines) {
+    const clean = line.replace(/^\d+[.)]\s*/, '').replace(/^[-•*]\s*/, '');
+    const parts = clean
+      .split(/\t|\s+[—–-]\s+|\s*\|\s*|\s*;\s*/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length < 2) continue;
+
+    const hanziPart = parts.find((p) => /[\u3400-\u9FFF\uF900-\uFAFF]/.test(p));
+    if (!hanziPart) continue;
+    const hanzi = hanziPart.replace(/[^\u3400-\u9FFF\uF900-\uFAFF]/g, '').slice(0, 20);
+    if (!hanzi || seen.has(hanzi)) continue;
+
+    const others = parts.filter((p) => p !== hanziPart);
+    const ruPart = others.find((p) => /[а-яА-ЯёЁ]/.test(p)) ?? others[others.length - 1] ?? '';
+    const pinyinPart = others.find((p) => p !== ruPart) ?? hanzi;
+    if (!ruPart) continue;
+
+    seen.add(hanzi);
+    out.push({
+      hanzi,
+      pinyin: pinyinPart.slice(0, 80),
+      translation: ruPart.slice(0, 120),
+      radicals: '',
+      mnemonic: '',
+      example_zh: '',
+      example_pinyin: '',
+      example_ru: '',
+    });
+  }
+
+  return out;
+}
+
+export async function extractWordsFromText(rawText: string): Promise<{
+  words: ExtractedWord[];
+  source: 'ai' | 'local';
+}> {
+  const text = rawText.trim().slice(0, 4000);
+  if (!text) {
+    throw new AiError('EMPTY_INPUT', 'Вставьте список слов для импорта', 400);
+  }
+
+  const existingRows = db.query<{ hanzi: string }, []>('SELECT hanzi FROM words').all();
+  const existingSet = new Set(existingRows.map((r) => r.hanzi));
+
+  const status = getAiStatus();
+  if (!status.configured) {
+    const localWords = parseSimpleTextLines(text).map((w) => ({
+      ...w,
+      alreadyExists: existingSet.has(w.hanzi),
+    }));
+    if (localWords.length === 0) {
+      throw new AiError(
+        'AI_NOT_CONFIGURED',
+        'AI не настроен, а строки не похожи на формат «иероглиф - пиньинь - перевод». Разделите колонки тире или табуляцией.',
+        400
+      );
+    }
+    return { words: localWords, source: 'local' };
+  }
+
+  const cfg = assertAiReady();
+  const parsed = await callJsonChatCompletion<{ words?: unknown[] }>(
+    [
+      {
+        role: 'system',
+        content: `You are a friendly Mandarin Chinese tutor for a Russian-speaking beginner.
+The user pasted a raw vocabulary list from a tutor, textbook, or notes (could be Chinese words, Russian words, pinyin, or mixed lines).
+Extract up to 25 unique vocabulary entries (deduplicated) and enrich every word with accurate Simplified Chinese hanzi, tone-marked pinyin, concise natural Russian translation, brief radicals breakdown, a warm 1-sentence beginner mnemonic in Russian, and 1 simple example sentence.
+Return ONLY valid JSON:
+{
+  "words": [
+    {
+      "hanzi": "草莓",
+      "pinyin": "cǎoméi",
+      "translation": "клубника",
+      "radicals": "艹(трава) + 早 · 艹 + 每",
+      "mnemonic": "Оба иероглифа с ключом травы (艹) — ягода, которая растёт на грядке.",
+      "example_zh": "我最喜欢吃草莓。",
+      "example_pinyin": "Wǒ zuì xǐhuan chī cǎoméi.",
+      "example_ru": "Больше всего я люблю есть клубнику."
+    }
+  ]
+}`,
+      },
+      {
+        role: 'user',
+        content: `Разбери этот список слов и верни JSON:\n\n${text}`,
+      },
+    ],
+    { model: cfg.chatModel, maxTokens: 3200, temperature: 0.2, timeoutMs: 35_000 }
+  );
+
+  const rawWords = Array.isArray(parsed.words) ? parsed.words : [];
+  const seen = new Set<string>();
+  const cleaned: ExtractedWord[] = [];
+
+  for (const item of rawWords) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const hanzi = String(obj.hanzi ?? '').trim();
+    const pinyin = String(obj.pinyin ?? '').trim();
+    const translation = String(obj.translation ?? '').trim();
+    if (!hanzi || !/[\u3400-\u9FFF\uF900-\uFAFF]/.test(hanzi)) continue;
+    if (!pinyin || !translation) continue;
+    if (seen.has(hanzi)) continue;
+    seen.add(hanzi);
+
+    cleaned.push({
+      hanzi: hanzi.slice(0, 20),
+      pinyin: pinyin.slice(0, 80),
+      translation: translation.slice(0, 120),
+      radicals: String(obj.radicals ?? '').trim().slice(0, 160),
+      mnemonic: String(obj.mnemonic ?? '').trim().slice(0, 260),
+      example_zh: String(obj.example_zh ?? '').trim().slice(0, 160),
+      example_pinyin: String(obj.example_pinyin ?? '').trim().slice(0, 220),
+      example_ru: String(obj.example_ru ?? '').trim().slice(0, 220),
+      alreadyExists: existingSet.has(hanzi),
+    });
+  }
+
+  incrementAiUsage('text_import');
+  return { words: cleaned, source: 'ai' };
 }
 
 export class AiError extends Error {

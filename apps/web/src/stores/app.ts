@@ -25,6 +25,7 @@ export const useAppStore = defineStore('app', () => {
     speechRate: 'normal',
     theme: 'light',
     showToneColors: true,
+    autoPlayAudio: false,
     pinEnabled: false,
   });
 

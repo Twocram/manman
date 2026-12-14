@@ -37,7 +37,7 @@ const dailyCount = computed(() => store.today?.todayReviews ?? 0);
 const dailyGoal = computed(() => store.today?.dailyGoal ?? store.settings.dailyGoal ?? 15);
 const dueCount = computed(() => store.today?.dueCount ?? 0);
 const learnedWords = computed(() => store.today?.learnedCount ?? 0);
-const totalWords = computed(() => store.today?.totalWords ?? 170);
+const totalWords = computed(() => store.today?.totalWords ?? 374);
 
 const maxHistoryCount = computed(() => {
   const hist = store.today?.activity14d ?? [];
@@ -71,15 +71,15 @@ const secondaryStudios = computed(() => [
   },
   {
     num: '四',
-    title: 'Собери фразу',
-    desc: 'Порядок слов в китайских предложениях с коротким разбором правил',
-    meta: '20 фраз',
-    action: () => router.push({ name: 'study', query: { tab: 'sentences' } }),
+    title: 'Фразы, счётные слова и наушники',
+    desc: 'Конструктор предложений, тренажёр классификаторов (量词) и аудио-плейлист',
+    meta: '3 режима',
+    action: () => router.push({ name: 'study', query: { tab: 'classifiers' } }),
   },
   {
     num: '五',
-    title: 'Словарь и 32 ключа',
-    desc: 'Уроки HSK 1–3, личные наборы и справочник смысловых радикалов',
+    title: 'Словарь, ключи и близнецы',
+    desc: 'HSK 1–3, сложные слова, 32 радикала и пары похожих иероглифов',
     meta: `${learnedWords.value} / ${totalWords.value}`,
     action: () => router.push({ name: 'dictionary' }),
   },

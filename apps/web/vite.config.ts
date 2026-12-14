@@ -9,14 +9,14 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: '慢慢 Mànmàn — Китайский не спеша',
         short_name: '慢慢',
         description: 'Уютный помощник для изучения китайского языка: карточки, прописи, тоны и озвучка',
-        theme_color: '#FAF6F0',
-        background_color: '#FAF6F0',
+        theme_color: '#F7F9F8',
+        background_color: '#F7F9F8',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',

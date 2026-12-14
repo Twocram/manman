@@ -298,6 +298,27 @@ async function savePin(clear = false) {
           </button>
         </div>
       </div>
+
+      <div class="flex items-center justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
+        <div>
+          <p class="text-[15px] font-medium">Автоозвучка карточки</p>
+          <p class="text-[13px] text-[var(--text-secondary)]">Автоматически произносить слово при открытии карточки</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="store.settings.autoPlayAudio"
+          aria-label="Автоозвучка карточки"
+          class="w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0"
+          :class="store.settings.autoPlayAudio ? 'bg-[var(--text-primary)]' : 'bg-[var(--border-strong)]'"
+          @click="store.updateSettings({ autoPlayAudio: !store.settings.autoPlayAudio })"
+        >
+          <div
+            class="w-5 h-5 rounded-full bg-[var(--bg-surface)] transition-transform"
+            :class="store.settings.autoPlayAudio ? 'translate-x-5' : 'translate-x-0'"
+          />
+        </button>
+      </div>
     </section>
       </div>
 

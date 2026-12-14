@@ -8,6 +8,7 @@ const ALLOWED_KEYS = new Set([
   'speech_rate',
   'theme',
   'show_tone_colors',
+  'auto_play_audio',
 ]);
 
 export const settingsRoutes = new Elysia({ prefix: '/api/settings' })
@@ -27,6 +28,7 @@ export const settingsRoutes = new Elysia({ prefix: '/api/settings' })
       speechRate: (map.speech_rate ?? 'normal') as 'normal' | 'slow',
       theme: (map.theme ?? 'light') as 'light' | 'dark',
       showToneColors: (map.show_tone_colors ?? 'true') === 'true',
+      autoPlayAudio: (map.auto_play_audio ?? 'false') === 'true',
       pinEnabled: isPinEnabled(),
     };
   })
@@ -53,6 +55,9 @@ export const settingsRoutes = new Elysia({ prefix: '/api/settings' })
       if (typeof body.showToneColors === 'boolean') {
         upsert.run('show_tone_colors', String(body.showToneColors));
       }
+      if (typeof body.autoPlayAudio === 'boolean') {
+        upsert.run('auto_play_audio', String(body.autoPlayAudio));
+      }
 
       return { ok: true };
     },
@@ -63,6 +68,7 @@ export const settingsRoutes = new Elysia({ prefix: '/api/settings' })
         speechRate: t.Optional(t.Union([t.Literal('normal'), t.Literal('slow')])),
         theme: t.Optional(t.Union([t.Literal('light'), t.Literal('dark')])),
         showToneColors: t.Optional(t.Boolean()),
+        autoPlayAudio: t.Optional(t.Boolean()),
       }),
     }
   );

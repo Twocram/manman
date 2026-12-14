@@ -9,11 +9,14 @@ import {
   RotateCw,
   Type,
   Volume2,
+  VolumeX,
 } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, type Rating, type WordItem } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
+import HandsFreePlayer from '@/components/HandsFreePlayer.vue';
+import MeasureWordsTrainer from '@/components/MeasureWordsTrainer.vue';
 import PronunciationChecker from '@/components/PronunciationChecker.vue';
 import SentenceBuilder from '@/components/SentenceBuilder.vue';
 import ToneText from '@/components/ToneText.vue';
@@ -26,7 +29,16 @@ const router = useRouter();
 const store = useAppStore();
 const { speak } = useSpeech();
 
-const studyTab = ref<'cards' | 'builder'>(route.query.tab === 'builder' ? 'builder' : 'cards');
+type StudyTab = 'cards' | 'builder' | 'classifiers' | 'handsfree';
+
+function resolveTab(raw: unknown): StudyTab {
+  if (raw === 'builder' || raw === 'sentences') return 'builder';
+  if (raw === 'classifiers') return 'classifiers';
+  if (raw === 'handsfree') return 'handsfree';
+  return 'cards';
+}
+
+const studyTab = ref<StudyTab>(resolveTab(route.query.tab));
 const cardStyle = ref<'hanzi' | 'audio' | 'ru'>('hanzi');
 const mode = ref<string>((route.query.mode as string) || 'mixed');
 const lessonSlug = ref<string>((route.query.lesson as string) || '');
@@ -39,6 +51,75 @@ const loading = ref(true);
 const submitting = ref(false);
 const completedCount = ref(0);
 const showSrsHint = ref(false);
+
+// Touch swipe state for one-handed iPhone card review
+const swipeDx = ref(0);
+const swipeDragging = ref(false);
+let touchStartX = 0;
+let touchStartY = 0;
+let swipeAxis: 'none' | 'x' | 'y' = 'none';
+const SWIPE_THRESHOLD = 82;
+
+function onCardTouchStart(e: TouchEvent) {
+  if (!revealed.value || submitting.value || e.touches.length !== 1) return;
+  const t = e.touches[0]!;
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+  swipeAxis = 'none';
+  swipeDx.value = 0;
+}
+
+function onCardTouchMove(e: TouchEvent) {
+  if (!revealed.value || submitting.value || e.touches.length !== 1) return;
+  const t = e.touches[0]!;
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+
+  if (swipeAxis === 'none') {
+    if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swipeAxis = 'x';
+      swipeDragging.value = true;
+    } else if (Math.abs(dy) > 14) {
+      swipeAxis = 'y';
+      return;
+    } else {
+      return;
+    }
+  }
+
+  if (swipeAxis === 'x') {
+    e.preventDefault();
+    swipeDx.value = Math.max(-160, Math.min(160, dx));
+  }
+}
+
+function onCardTouchEnd() {
+  if (swipeAxis !== 'x') {
+    swipeDx.value = 0;
+    swipeDragging.value = false;
+    return;
+  }
+  const dx = swipeDx.value;
+  swipeDragging.value = false;
+  swipeDx.value = 0;
+  swipeAxis = 'none';
+
+  if (dx >= SWIPE_THRESHOLD) {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate?.(12);
+    }
+    rateCard('good');
+  } else if (dx <= -SWIPE_THRESHOLD) {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate?.(18);
+    }
+    rateCard('again');
+  }
+}
+
+function toggleAutoPlay() {
+  store.updateSettings({ autoPlayAudio: !store.settings.autoPlayAudio });
+}
 
 function skipCard() {
   if (!currentCard.value || submitting.value) return;
@@ -84,6 +165,9 @@ function selectHsk(level: string) {
 function revealCard() {
   if (!currentCard.value) return;
   revealed.value = true;
+  if (store.settings.autoPlayAudio && cardStyle.value === 'ru') {
+    speak(currentCard.value.hanzi, store.settings.speechRate);
+  }
 }
 
 async function rateCard(rating: Rating) {
@@ -130,8 +214,11 @@ function onKeyDown(e: KeyboardEvent) {
 watch(
   () => [currentCard.value?.id, cardStyle.value, studyTab.value],
   ([id, style, tab]) => {
-    if (tab === 'cards' && style === 'audio' && id && currentCard.value && !revealed.value) {
+    if (tab !== 'cards' || !id || !currentCard.value || revealed.value) return;
+    if (style === 'audio') {
       speak(currentCard.value.hanzi, 'normal');
+    } else if (store.settings.autoPlayAudio && style === 'hanzi') {
+      speak(currentCard.value.hanzi, store.settings.speechRate);
     }
   }
 );
@@ -139,12 +226,9 @@ watch(
 watch(
   () => [route.query.mode, route.query.lesson, route.query.tab],
   ([newMode, newLesson, newTab]) => {
-    if (newTab === 'builder') {
-      studyTab.value = 'builder';
-      return;
-    }
-    if (newTab === 'cards') {
-      studyTab.value = 'cards';
+    if (newTab) {
+      studyTab.value = resolveTab(newTab);
+      if (studyTab.value !== 'cards') return;
     }
     if (typeof newLesson === 'string' && newLesson) {
       lessonSlug.value = newLesson;
@@ -171,63 +255,97 @@ onBeforeUnmount(() => {
 <template>
   <div class="max-w-[780px] mx-auto space-y-6">
     <!-- Editorial Underline Tabs -->
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)]">
-      <div class="flex items-center gap-6">
-        <button
-          type="button"
-          class="editorial-tab"
-          :class="studyTab === 'cards' ? 'is-active' : ''"
-          @click="studyTab = 'cards'"
-        >
-          Карточки
-        </button>
-        <button
-          type="button"
-          class="editorial-tab"
-          :class="studyTab === 'builder' ? 'is-active' : ''"
-          @click="studyTab = 'builder'"
-        >
-          Собери фразу
-        </button>
-      </div>
-
-      <!-- Prompt style chips -->
-      <div v-if="studyTab === 'cards'" class="chip-row pb-2">
-        <button
-          type="button"
-          class="chip inline-flex items-center gap-1.5"
-          :class="cardStyle === 'hanzi' ? 'is-active' : ''"
-          @click="cardStyle = 'hanzi'"
-        >
-          <Type class="w-3.5 h-3.5" :stroke-width="1.65" />
-          <span>Иероглиф</span>
-        </button>
-        <button
-          type="button"
-          class="chip inline-flex items-center gap-1.5"
-          :class="cardStyle === 'audio' ? 'is-active' : ''"
-          @click="cardStyle = 'audio'"
-        >
-          <Ear class="w-3.5 h-3.5" :stroke-width="1.65" />
-          <span>На слух</span>
-        </button>
-        <button
-          type="button"
-          class="chip inline-flex items-center gap-1.5"
-          :class="cardStyle === 'ru' ? 'is-active' : ''"
-          @click="cardStyle = 'ru'"
-        >
-          <Languages class="w-3.5 h-3.5" :stroke-width="1.65" />
-          <span>RU → ZH</span>
-        </button>
-      </div>
+    <div class="editorial-tabs">
+      <button
+        type="button"
+        class="editorial-tab"
+        :class="studyTab === 'cards' ? 'is-active' : ''"
+        @click="studyTab = 'cards'"
+      >
+        Карточки
+      </button>
+      <button
+        type="button"
+        class="editorial-tab"
+        :class="studyTab === 'builder' ? 'is-active' : ''"
+        @click="studyTab = 'builder'"
+      >
+        Собери фразу
+      </button>
+      <button
+        type="button"
+        class="editorial-tab"
+        :class="studyTab === 'classifiers' ? 'is-active' : ''"
+        @click="studyTab = 'classifiers'"
+      >
+        Счётные слова
+      </button>
+      <button
+        type="button"
+        class="editorial-tab"
+        :class="studyTab === 'handsfree' ? 'is-active' : ''"
+        @click="studyTab = 'handsfree'"
+      >
+        Наушники
+      </button>
     </div>
 
     <!-- SENTENCE BUILDER -->
     <SentenceBuilder v-if="studyTab === 'builder'" />
 
+    <!-- MEASURE WORDS TRAINER -->
+    <MeasureWordsTrainer v-else-if="studyTab === 'classifiers'" />
+
+    <!-- HANDS-FREE AUDIO PLAYLIST -->
+    <HandsFreePlayer v-else-if="studyTab === 'handsfree'" />
+
     <!-- FLASHCARDS -->
     <template v-else>
+      <!-- Prompt style chips + quick auto-play toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="chip-row">
+          <button
+            type="button"
+            class="chip inline-flex items-center gap-1.5"
+            :class="cardStyle === 'hanzi' ? 'is-active' : ''"
+            @click="cardStyle = 'hanzi'"
+          >
+            <Type class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <span>Иероглиф</span>
+          </button>
+          <button
+            type="button"
+            class="chip inline-flex items-center gap-1.5"
+            :class="cardStyle === 'audio' ? 'is-active' : ''"
+            @click="cardStyle = 'audio'"
+          >
+            <Ear class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <span>На слух</span>
+          </button>
+          <button
+            type="button"
+            class="chip inline-flex items-center gap-1.5"
+            :class="cardStyle === 'ru' ? 'is-active' : ''"
+            @click="cardStyle = 'ru'"
+          >
+            <Languages class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <span>RU → ZH</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="chip inline-flex items-center gap-1.5"
+          :class="store.settings.autoPlayAudio ? 'is-active' : ''"
+          title="Автоозвучка при открытии карточки"
+          @click="toggleAutoPlay"
+        >
+          <Volume2 v-if="store.settings.autoPlayAudio" class="w-3.5 h-3.5" :stroke-width="1.65" />
+          <VolumeX v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
+          <span>Автозвук</span>
+        </button>
+      </div>
+
       <!-- Queue filters & counter -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
@@ -237,6 +355,7 @@ onBeforeUnmount(() => {
                 { id: 'mixed', label: 'Микс' },
                 { id: 'review', label: 'Повтор' },
                 { id: 'new', label: 'Новые' },
+                { id: 'hard', label: store.today?.hardCount ? `Сложные (${store.today.hardCount})` : 'Сложные' },
               ]"
               :key="item.id"
               type="button"
@@ -331,10 +450,37 @@ onBeforeUnmount(() => {
         </div>
 
         <article
-          class="surface p-6 sm:p-9 min-h-[360px] flex flex-col justify-between"
-          :class="!revealed ? 'cursor-pointer' : ''"
+          class="surface relative p-6 sm:p-9 min-h-[360px] flex flex-col justify-between select-none"
+          :class="[
+            !revealed ? 'cursor-pointer' : '',
+            swipeDragging ? '' : 'transition-transform duration-200',
+          ]"
+          :style="
+            swipeDx !== 0
+              ? { transform: `translateX(${swipeDx}px) rotate(${(swipeDx * 0.03).toFixed(2)}deg)` }
+              : undefined
+          "
           @click="!revealed && revealCard()"
+          @touchstart.passive="onCardTouchStart"
+          @touchmove="onCardTouchMove"
+          @touchend="onCardTouchEnd"
+          @touchcancel="onCardTouchEnd"
         >
+          <!-- Live swipe indicator badges (mobile one-hand review) -->
+          <div
+            v-if="revealed && swipeDx > 24"
+            class="pointer-events-none absolute top-4 right-5 px-3 py-1 rounded-full text-[13px] font-semibold bg-[var(--sage-soft)] text-[var(--sage)] border border-[var(--sage)]"
+            :style="{ opacity: Math.min(1, swipeDx / SWIPE_THRESHOLD) }"
+          >
+            Помню →
+          </div>
+          <div
+            v-if="revealed && swipeDx < -24"
+            class="pointer-events-none absolute top-4 left-5 px-3 py-1 rounded-full text-[13px] font-semibold bg-[var(--seal-soft)] text-[var(--tone-1)] border border-[var(--tone-1)]"
+            :style="{ opacity: Math.min(1, Math.abs(swipeDx) / SWIPE_THRESHOLD) }"
+          >
+            ← Не помню
+          </div>
           <!-- Card meta row -->
           <div class="flex items-center justify-between gap-2 text-[13px] text-[var(--text-muted)]">
             <div class="flex items-center gap-2 min-w-0">
@@ -540,6 +686,7 @@ onBeforeUnmount(() => {
 
           <div class="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
             <span class="hidden sm:inline">Клавиши 1–4 для быстрой оценки</span>
+            <span class="sm:hidden">Свайп: ← не помню · помню →</span>
             <button
               type="button"
               class="ml-auto hover:text-[var(--text-primary)] transition cursor-pointer"

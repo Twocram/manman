@@ -4,6 +4,7 @@ import {
   enrichWordInput,
   explainWord,
   extractWordsFromPhoto,
+  extractWordsFromText,
   getAiStatus,
   runAiDialogueTurn,
   transcribeChineseAudio,
@@ -33,6 +34,21 @@ export const aiRoutes = new Elysia({ prefix: '/api/ai' })
     {
       body: t.Object({
         imageDataUrl: t.String(),
+      }),
+    }
+  )
+  .post(
+    '/extract-text',
+    async ({ body, set }) => {
+      try {
+        return await extractWordsFromText(body.text);
+      } catch (err) {
+        return handleAiError(err, set);
+      }
+    },
+    {
+      body: t.Object({
+        text: t.String(),
       }),
     }
   )

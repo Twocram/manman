@@ -79,7 +79,7 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
           LEFT JOIN review_state rs ON rs.word_id = w.id
           ${where}
           GROUP BY w.lesson_slug, w.lesson_title, w.hsk_level
-          ORDER BY lesson_order ASC
+          ORDER BY COALESCE(w.hsk_level, 0) ASC, lesson_order ASC
           `
         )
         .all(...params);
@@ -120,6 +120,10 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
 
       if (hsk === 'custom') {
         conditions.push('w.is_custom = 1');
+      } else if (hsk === 'hard') {
+        conditions.push(
+          '(COALESCE(rs.lapses, 0) > 0 OR (COALESCE(rs.reps, 0) > 0 AND COALESCE(rs.ease_factor, 2.5) < 2.2) OR (COALESCE(rs.writing_reps, 0) > 0 AND COALESCE(rs.writing_mastery, 0) < 80))'
+        );
       } else if (hsk && ['1', '2', '3'].includes(hsk)) {
         conditions.push('w.hsk_level = ?');
         params.push(Number(hsk));
@@ -133,7 +137,10 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
       if (conditions.length > 0) {
         sql += ' WHERE ' + conditions.join(' AND ');
       }
-      sql += ' ORDER BY w.lesson_order ASC, w.id ASC';
+      sql +=
+        hsk === 'hard'
+          ? ' ORDER BY COALESCE(rs.lapses, 0) DESC, COALESCE(rs.ease_factor, 2.5) ASC, COALESCE(rs.writing_mastery, 100) ASC, w.id ASC'
+          : ' ORDER BY COALESCE(w.hsk_level, 0) ASC, w.lesson_order ASC, w.id ASC';
 
       let rows = db.query<WordWithProgress, (string | number)[]>(sql).all(...params);
 

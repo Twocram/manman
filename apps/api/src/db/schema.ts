@@ -136,6 +136,7 @@ export function initSchema(): void {
     speech_rate: 'normal',
     theme: 'light',
     show_tone_colors: 'true',
+    auto_play_audio: 'false',
   };
 
   const insertSetting = db.prepare(

@@ -14,6 +14,7 @@ import {
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import PinLockScreen from '@/components/PinLockScreen.vue';
+import PwaUpdateBanner from '@/components/PwaUpdateBanner.vue';
 import { useAppStore } from '@/stores/app';
 
 const store = useAppStore();
@@ -180,5 +181,8 @@ onBeforeUnmount(() => {
         </RouterLink>
       </div>
     </nav>
+
+    <!-- Non-intrusive PWA update toast -->
+    <PwaUpdateBanner />
   </div>
 </template>

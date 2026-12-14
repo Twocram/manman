@@ -2,6 +2,8 @@
 import {
   BookOpen,
   Camera,
+  Check,
+  FileText,
   Layers,
   Loader2,
   PenTool,
@@ -11,27 +13,47 @@ import {
   X,
 } from 'lucide-vue-next';
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import { api, type LessonSummary, type WordItem } from '@/api/client';
+import { useRoute, useRouter } from 'vue-router';
+import { api, type ExtractedWord, type LessonSummary, type WordItem } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
 import HanziCanvas from '@/components/HanziCanvas.vue';
+import LookalikesExplorer from '@/components/LookalikesExplorer.vue';
 import PhotoImportModal from '@/components/PhotoImportModal.vue';
 import PronunciationChecker from '@/components/PronunciationChecker.vue';
 import RadicalsExplorer from '@/components/RadicalsExplorer.vue';
+import TextImportModal from '@/components/TextImportModal.vue';
 import ToneText from '@/components/ToneText.vue';
 import WordExplainBox from '@/components/WordExplainBox.vue';
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock';
+import { useAppStore } from '@/stores/app';
 import { extractChineseChars } from '@/utils/pinyin';
 
+const route = useRoute();
 const router = useRouter();
+const store = useAppStore();
 
-const dictTab = ref<'words' | 'radicals'>('words');
+const dictTab = ref<'words' | 'radicals' | 'lookalikes'>(
+  route.query.tab === 'radicals'
+    ? 'radicals'
+    : route.query.tab === 'lookalikes'
+      ? 'lookalikes'
+      : 'words'
+);
 const lessons = ref<LessonSummary[]>([]);
 const words = ref<WordItem[]>([]);
-const selectedHsk = ref<string>('1');
+const selectedHsk = ref<string>(
+  typeof route.query.hsk === 'string' && route.query.hsk ? route.query.hsk : '1'
+);
 const selectedLesson = ref('all');
 const search = ref('');
 const loading = ref(true);
+
+// Instant AI lookup from search bar
+const instantWord = ref<ExtractedWord | null>(null);
+const instantLoading = ref(false);
+const instantError = ref('');
+const instantSaving = ref(false);
+const instantSaved = ref(false);
 
 // Word detail modal
 const activeWord = ref<WordItem | null>(null);
@@ -39,9 +61,10 @@ const activeCharIdx = ref(0);
 const editingMnemonic = ref('');
 const savingMnemonic = ref(false);
 
-// Add word modal & Photo import modal
+// Add word modal, Photo import modal & Text import modal
 const showAddModal = ref(false);
 const showPhotoModal = ref(false);
+const showTextImportModal = ref(false);
 const addError = ref('');
 const adding = ref(false);
 const aiPrompt = ref('');
@@ -66,8 +89,54 @@ const isModalOpen = computed(() => Boolean(activeWord.value || showAddModal.valu
 useBodyScrollLock(isModalOpen);
 
 async function loadLessons() {
+  if (selectedHsk.value === 'hard') {
+    lessons.value = [];
+    return;
+  }
   const res = await api.getLessons(selectedHsk.value);
   lessons.value = res.lessons;
+}
+
+async function handleInstantLookup() {
+  const q = search.value.trim();
+  if (!q || instantLoading.value) return;
+  instantLoading.value = true;
+  instantError.value = '';
+  instantWord.value = null;
+  instantSaved.value = false;
+  try {
+    const res = await api.enrichWord(q);
+    instantWord.value = res.word;
+  } catch (err) {
+    instantError.value = err instanceof Error ? err.message : 'Не удалось перевести через AI';
+  } finally {
+    instantLoading.value = false;
+  }
+}
+
+async function saveInstantWord() {
+  if (!instantWord.value || instantSaving.value || instantSaved.value) return;
+  instantSaving.value = true;
+  instantError.value = '';
+  try {
+    await api.createWord({
+      hanzi: instantWord.value.hanzi,
+      pinyin: instantWord.value.pinyin,
+      translation: instantWord.value.translation,
+      radicals: instantWord.value.radicals,
+      mnemonic: instantWord.value.mnemonic,
+      example_zh: instantWord.value.example_zh,
+      example_pinyin: instantWord.value.example_pinyin,
+      example_ru: instantWord.value.example_ru,
+    });
+    instantSaved.value = true;
+    store.loadToday();
+    await loadWords();
+  } catch (err) {
+    instantError.value = err instanceof Error ? err.message : 'Не удалось сохранить слово';
+  } finally {
+    instantSaving.value = false;
+  }
 }
 
 async function loadWords() {
@@ -186,6 +255,9 @@ async function handlePhotoImported(payload: { count: number; deckSlug: string })
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 watch(search, () => {
+  instantWord.value = null;
+  instantError.value = '';
+  instantSaved.value = false;
   if (searchTimer) clearTimeout(searchTimer);
   searchTimer = setTimeout(loadWords, 180);
 });
@@ -223,14 +295,23 @@ onMounted(async () => {
       >
         Ключи · 32
       </button>
+      <button
+        type="button"
+        class="editorial-tab"
+        :class="dictTab === 'lookalikes' ? 'is-active' : ''"
+        @click="dictTab = 'lookalikes'"
+      >
+        Близнецы · 16
+      </button>
     </div>
 
     <RadicalsExplorer v-if="dictTab === 'radicals'" />
+    <LookalikesExplorer v-else-if="dictTab === 'lookalikes'" />
 
     <template v-else>
     <!-- Top bar: search + actions -->
-    <div class="flex items-center gap-2">
-      <div class="relative flex-1">
+    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+      <div class="relative flex-1 min-w-[200px]">
         <Search class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" :stroke-width="1.65" />
         <input
           v-model="search"
@@ -240,24 +321,36 @@ onMounted(async () => {
         />
       </div>
 
-      <button
-        type="button"
-        class="cozy-btn cozy-btn-soft h-11 px-3.5 text-[14px] shrink-0"
-        title="Распознать слова с фото"
-        @click="showPhotoModal = true"
-      >
-        <Camera class="w-4 h-4" :stroke-width="1.65" />
-        <span class="hidden sm:inline">Из фото</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          class="cozy-btn cozy-btn-soft h-11 px-3.5 text-[14px]"
+          title="Импортировать список слов текстом"
+          @click="showTextImportModal = true"
+        >
+          <FileText class="w-4 h-4" :stroke-width="1.65" />
+          <span class="hidden sm:inline">Списком</span>
+        </button>
 
-      <button
-        type="button"
-        class="cozy-btn cozy-btn-primary h-11 px-4 text-[14px] shrink-0"
-        @click="showAddModal = true"
-      >
-        <Plus class="w-4 h-4" :stroke-width="1.75" />
-        <span class="hidden sm:inline">Добавить</span>
-      </button>
+        <button
+          type="button"
+          class="cozy-btn cozy-btn-soft h-11 px-3.5 text-[14px]"
+          title="Распознать слова с фото"
+          @click="showPhotoModal = true"
+        >
+          <Camera class="w-4 h-4" :stroke-width="1.65" />
+          <span class="hidden sm:inline">Из фото</span>
+        </button>
+
+        <button
+          type="button"
+          class="cozy-btn cozy-btn-primary h-11 px-4 text-[14px]"
+          @click="showAddModal = true"
+        >
+          <Plus class="w-4 h-4" :stroke-width="1.75" />
+          <span class="hidden sm:inline">Добавить</span>
+        </button>
+      </div>
     </div>
 
     <!-- HSK Level Chips -->
@@ -268,6 +361,7 @@ onMounted(async () => {
             { id: '1', label: 'HSK 1' },
             { id: '2', label: 'HSK 2' },
             { id: '3', label: 'HSK 3' },
+            { id: 'hard', label: store.today?.hardCount ? `Сложные (${store.today.hardCount})` : 'Сложные' },
             { id: 'custom', label: 'Мои слова' },
             { id: 'all', label: 'Все' },
           ]"
@@ -339,9 +433,96 @@ onMounted(async () => {
       Загружаю словарь...
     </div>
 
-    <div v-else-if="words.length === 0" class="py-12 text-center space-y-2">
+    <div v-else-if="words.length === 0" class="surface p-8 text-center space-y-4">
       <BookOpen class="w-7 h-7 mx-auto text-[var(--text-muted)]" :stroke-width="1.5" />
-      <p class="text-[15px] text-[var(--text-secondary)]">Ничего не найдено</p>
+      <div class="space-y-1">
+        <p class="text-[16px] font-medium text-[var(--text-primary)]">
+          {{
+            selectedHsk === 'hard' && !search.trim()
+              ? 'Сложных слов пока нет'
+              : search.trim()
+                ? `«${search.trim()}» нет в этом разделе`
+                : 'Ничего не найдено'
+          }}
+        </p>
+        <p class="text-[14px] text-[var(--text-secondary)]">
+          {{
+            selectedHsk === 'hard' && !search.trim()
+              ? 'Сюда автоматически попадут слова с ошибками в карточках и прописях.'
+              : search.trim()
+                ? 'Можно сразу перевести это слово через AI и добавить в «Мои слова» в один тап.'
+                : 'Попробуй другой фильтр или добавь слово вручную.'
+          }}
+        </p>
+      </div>
+
+      <!-- Instant AI Search-to-Add -->
+      <div v-if="search.trim().length >= 1" class="pt-1 space-y-4">
+        <div v-if="!instantWord" class="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            :disabled="instantLoading"
+            class="cozy-btn cozy-btn-primary h-10 px-5 text-[14px] disabled:opacity-50"
+            @click="handleInstantLookup"
+          >
+            <Loader2 v-if="instantLoading" class="w-4 h-4 animate-spin" :stroke-width="1.65" />
+            <span>{{ instantLoading ? 'Ищу перевод...' : `Найти «${search.trim()}» через AI` }}</span>
+          </button>
+
+          <button
+            v-if="selectedHsk !== 'all'"
+            type="button"
+            class="cozy-btn cozy-btn-soft h-10 px-4 text-[14px]"
+            @click="selectHsk('all')"
+          >
+            Искать по всем уровням
+          </button>
+        </div>
+
+        <p v-if="instantError" class="text-[13px] text-[var(--tone-1)]">{{ instantError }}</p>
+
+        <!-- Instant AI Result Preview Card -->
+        <div
+          v-if="instantWord"
+          class="max-w-md mx-auto text-left p-5 rounded-[var(--r-md)] bg-[var(--bg-page)] border border-[var(--border-strong)] space-y-3"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-baseline gap-2.5">
+                <span class="font-hanzi-serif text-[32px] leading-none text-[var(--text-primary)]">
+                  {{ instantWord.hanzi }}
+                </span>
+                <span class="text-[16px] font-medium">
+                  <ToneText :pinyin="instantWord.pinyin" />
+                </span>
+              </div>
+              <p class="text-[16px] text-[var(--text-primary)] mt-1">{{ instantWord.translation }}</p>
+            </div>
+            <AudioButton :text="instantWord.hanzi" compact />
+          </div>
+
+          <p v-if="instantWord.mnemonic" class="text-[13px] text-[var(--text-secondary)]">
+            {{ instantWord.mnemonic }}
+          </p>
+
+          <div v-if="instantWord.example_zh" class="pt-2 border-t border-[var(--border-subtle)] space-y-0.5 text-[13px]">
+            <p class="font-hanzi text-[15px] text-[var(--text-primary)]">{{ instantWord.example_zh }}</p>
+            <p class="text-[var(--text-secondary)]">{{ instantWord.example_ru }}</p>
+          </div>
+
+          <button
+            type="button"
+            :disabled="instantSaving || instantSaved"
+            class="cozy-btn w-full h-10 text-[14px]"
+            :class="instantSaved ? 'cozy-btn-soft text-[var(--sage)]' : 'cozy-btn-primary'"
+            @click="saveInstantWord"
+          >
+            <Check v-if="instantSaved" class="w-4 h-4" :stroke-width="2" />
+            <Plus v-else class="w-4 h-4" :stroke-width="1.75" />
+            <span>{{ instantSaved ? 'Добавлено в «Мои слова»' : instantSaving ? 'Сохраняю...' : 'Добавить в словарь' }}</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -635,6 +816,12 @@ onMounted(async () => {
     <PhotoImportModal
       :open="showPhotoModal"
       @close="showPhotoModal = false"
+      @imported="handlePhotoImported"
+    />
+
+    <TextImportModal
+      :open="showTextImportModal"
+      @close="showTextImportModal = false"
       @imported="handlePhotoImported"
     />
     </template>

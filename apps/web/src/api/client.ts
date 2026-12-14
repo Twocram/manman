@@ -50,6 +50,7 @@ export interface TodayStats {
   newCount: number;
   learnedCount: number;
   writingMastered: number;
+  hardCount?: number;
   todayReviews: number;
   dailyGoal: number;
   streakDays: number;
@@ -178,6 +179,7 @@ export interface UserSettings {
   speechRate: 'normal' | 'slow';
   theme: 'light' | 'dark';
   showToneColors: boolean;
+  autoPlayAudio: boolean;
   pinEnabled: boolean;
 }
 
@@ -465,6 +467,11 @@ export const api = {
     request<{ words: ExtractedWord[] }>('/api/ai/extract-photo', {
       method: 'POST',
       body: JSON.stringify({ imageDataUrl }),
+    }),
+  extractText: (text: string) =>
+    request<{ words: ExtractedWord[]; source: 'ai' | 'local' }>('/api/ai/extract-text', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
     }),
   enrichWord: (input: string) =>
     request<{ word: ExtractedWord }>('/api/ai/enrich-word', {
