@@ -86,6 +86,20 @@ export function initSchema(): void {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS daily_phrases (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      zh TEXT NOT NULL,
+      pinyin TEXT NOT NULL,
+      ru TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      author TEXT NOT NULL DEFAULT '',
+      target_date TEXT,
+      is_custom INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_daily_phrases_date ON daily_phrases(target_date, is_custom);
+
     CREATE TABLE IF NOT EXISTS dialogues (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       slug TEXT NOT NULL UNIQUE,

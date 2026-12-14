@@ -1,11 +1,23 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { api, type TodayStats, type UserSettings } from '@/api/client';
+import {
+  api,
+  flushOfflineOutbox,
+  type DailyPhrase,
+  type TodayStats,
+  type UserSettings,
+} from '@/api/client';
+import { outboxCount } from '@/utils/offline';
 
 export const useAppStore = defineStore('app', () => {
   const ready = ref(false);
   const authenticated = ref(true);
   const pinEnabled = ref(false);
+
+  const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const pendingSyncCount = ref(0);
+  const syncing = ref(false);
+  const justSyncedMessage = ref('');
 
   const settings = ref<UserSettings>({
     dailyGoal: 15,
@@ -17,6 +29,7 @@ export const useAppStore = defineStore('app', () => {
   });
 
   const today = ref<TodayStats | null>(null);
+  const todayPhrase = ref<DailyPhrase | null>(null);
 
   function applyTheme(theme: 'light' | 'dark') {
     document.documentElement.dataset.theme = theme;
@@ -26,17 +39,59 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  async function bootstrap() {
+  async function refreshPendingCount() {
+    pendingSyncCount.value = await outboxCount();
+  }
+
+  async function syncOfflineQueue() {
+    if (!isOnline.value || !authenticated.value) return;
+    const count = await outboxCount();
+    pendingSyncCount.value = count;
+    if (count === 0) return;
+
+    syncing.value = true;
     try {
-      const auth = await api.authStatus();
-      pinEnabled.value = auth.pinEnabled;
-      authenticated.value = auth.authenticated;
+      const flushed = await flushOfflineOutbox();
+      await refreshPendingCount();
+      if (flushed > 0) {
+        justSyncedMessage.value = `Синхронизировано: ${flushed}`;
+        await loadToday();
+        setTimeout(() => {
+          justSyncedMessage.value = '';
+        }, 3500);
+      }
+    } finally {
+      syncing.value = false;
+    }
+  }
+
+  function warmOfflineCaches() {
+    if (!isOnline.value) return;
+    // Quietly populate IndexedDB so flashcards, dictionary & dialogues work in subway/flight
+    api.getWords({}).catch(() => {});
+    api.getLessons().catch(() => {});
+    api.getDialogues().catch(() => {});
+    api.getQueue({ mode: 'mixed', limit: 15 }).catch(() => {});
+  }
+
+  async function bootstrap() {
+    await refreshPendingCount();
+
+    try {
+      if (isOnline.value) {
+        const auth = await api.authStatus();
+        pinEnabled.value = auth.pinEnabled;
+        authenticated.value = auth.authenticated;
+      }
 
       if (authenticated.value) {
-        await Promise.all([loadSettings(), loadToday()]);
+        await syncOfflineQueue();
+        await Promise.allSettled([loadSettings(), loadToday(), loadTodayPhrase()]);
+        warmOfflineCaches();
       }
     } catch {
-      // keep defaults offline
+      // Offline startup: load from IndexedDB cache gracefully
+      await Promise.allSettled([loadSettings(), loadToday(), loadTodayPhrase()]);
     } finally {
       ready.value = true;
     }
@@ -61,13 +116,28 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function loadToday() {
-    today.value = await api.getToday();
+    try {
+      today.value = await api.getToday();
+    } catch {
+      // keep existing state when offline without cache
+    }
+  }
+
+  async function loadTodayPhrase() {
+    try {
+      const res = await api.getTodayPhrase();
+      todayPhrase.value = res.phrase;
+    } catch {
+      // non-fatal
+    }
   }
 
   async function loginWithPin(pin: string) {
     await api.login(pin);
     authenticated.value = true;
-    await Promise.all([loadSettings(), loadToday()]);
+    await syncOfflineQueue();
+    await Promise.allSettled([loadSettings(), loadToday(), loadTodayPhrase()]);
+    warmOfflineCaches();
   }
 
   function handleUnauthorized() {
@@ -75,18 +145,34 @@ export const useAppStore = defineStore('app', () => {
     pinEnabled.value = true;
   }
 
+  function setOnlineState(online: boolean) {
+    isOnline.value = online;
+    if (online) {
+      syncOfflineQueue();
+    }
+  }
+
   return {
     ready,
     authenticated,
     pinEnabled,
+    isOnline,
+    pendingSyncCount,
+    syncing,
+    justSyncedMessage,
     settings,
     today,
+    todayPhrase,
     bootstrap,
     loadSettings,
     updateSettings,
     loadToday,
+    loadTodayPhrase,
     loginWithPin,
     handleUnauthorized,
     applyTheme,
+    setOnlineState,
+    refreshPendingCount,
+    syncOfflineQueue,
   };
 });

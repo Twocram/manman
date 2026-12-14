@@ -1,3 +1,11 @@
+import {
+  cacheGet,
+  cacheSet,
+  outboxEnqueue,
+  outboxList,
+  outboxRemove,
+} from '@/utils/offline';
+
 export type Rating = 'again' | 'hard' | 'good' | 'easy';
 
 export interface WordItem {
@@ -49,6 +57,18 @@ export interface TodayStats {
   toneAccuracy: number | null;
   toneTotal: number;
   byLevel: { level: number; total: number; learned: number }[];
+}
+
+export interface DailyPhrase {
+  id: number;
+  zh: string;
+  pinyin: string;
+  ru: string;
+  note: string;
+  author: string;
+  target_date: string | null;
+  is_custom: number;
+  created_at: string;
 }
 
 export interface DialogueLine {
@@ -135,6 +155,13 @@ export interface UserSettings {
   pinEnabled: boolean;
 }
 
+function isNetworkFailure(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  if (err instanceof TypeError) return true;
+  const msg = err instanceof Error ? err.message : '';
+  return /failed to fetch|networkerror|load failed|network request failed/i.test(msg);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     credentials: 'include',
@@ -160,6 +187,75 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+/**
+ * Network-first GET with seamless IndexedDB fallback when offline (subway / flight).
+ */
+async function cachedGet<T>(path: string): Promise<T> {
+  try {
+    const data = await request<T>(path);
+    await cacheSet(path, data);
+    return data;
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      const cached = await cacheGet<T>(path);
+      if (cached !== null) {
+        return cached;
+      }
+    }
+    throw err;
+  }
+}
+
+let flushingPromise: Promise<number> | null = null;
+
+export async function flushOfflineOutbox(): Promise<number> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return 0;
+  if (flushingPromise) return flushingPromise;
+
+  flushingPromise = (async () => {
+    const items = await outboxList();
+    if (items.length === 0) return 0;
+
+    let flushed = 0;
+    for (const item of items) {
+      if (!item.id) continue;
+      try {
+        if (item.kind === 'review') {
+          await request('/api/study/review', {
+            method: 'POST',
+            body: JSON.stringify(item.payload),
+          });
+        } else if (item.kind === 'writing') {
+          await request('/api/study/writing', {
+            method: 'POST',
+            body: JSON.stringify(item.payload),
+          });
+        } else if (item.kind === 'tone') {
+          await request('/api/study/tone', {
+            method: 'POST',
+            body: JSON.stringify(item.payload),
+          });
+        }
+        await outboxRemove(item.id);
+        flushed += 1;
+      } catch (err) {
+        if (isNetworkFailure(err)) {
+          break; // Stop until network returns
+        }
+        // Non-network error (e.g. deleted word) — drop item so queue doesn't jam
+        await outboxRemove(item.id);
+      }
+    }
+    return flushed;
+  })();
+
+  try {
+    return await flushingPromise;
+  } finally {
+    flushingPromise = null;
+  }
+}
+
 export const api = {
   authStatus: () => request<{ pinEnabled: boolean; authenticated: boolean }>('/api/auth/status'),
   login: (pin: string) =>
@@ -174,46 +270,95 @@ export const api = {
       body: JSON.stringify({ newPin }),
     }),
 
-  getToday: () => request<TodayStats>('/api/study/today'),
-  getQueue: (params: { mode?: string; lesson?: string; hsk?: string; limit?: number } = {}) => {
+  getToday: () => cachedGet<TodayStats>('/api/study/today'),
+  getQueue: async (params: { mode?: string; lesson?: string; hsk?: string; limit?: number } = {}) => {
     const qs = new URLSearchParams();
     if (params.mode) qs.set('mode', params.mode);
     if (params.lesson) qs.set('lesson', params.lesson);
     if (params.hsk && params.hsk !== 'all') qs.set('hsk', params.hsk);
     if (params.limit) qs.set('limit', String(params.limit));
-    return request<{ cards: WordItem[] }>(`/api/study/queue?${qs.toString()}`);
+    const path = `/api/study/queue?${qs.toString()}`;
+    try {
+      return await cachedGet<{ cards: WordItem[] }>(path);
+    } catch (err) {
+      // If specific queue wasn't cached yet while offline, build queue from cached full word list!
+      if (isNetworkFailure(err)) {
+        const allWords = await cacheGet<{ words: WordItem[] }>('/api/words?');
+        if (allWords?.words?.length) {
+          let filtered = allWords.words;
+          if (params.lesson) {
+            filtered = filtered.filter((w) => w.lesson_slug === params.lesson);
+          } else if (params.hsk && ['1', '2', '3'].includes(params.hsk)) {
+            filtered = filtered.filter((w) => w.hsk_level === Number(params.hsk));
+          }
+          return { cards: filtered.slice(0, params.limit ?? 15) };
+        }
+      }
+      throw err;
+    }
   },
-  submitReview: (wordId: number, rating: Rating) =>
-    request<{ ok: boolean }>('/api/study/review', {
-      method: 'POST',
-      body: JSON.stringify({ wordId, rating }),
-    }),
-  submitWriting: (wordId: number, mistakes: number, totalStrokes: number) =>
-    request<{ ok: boolean; accuracy: number; writingMastery: number; writingReps: number }>(
-      '/api/study/writing',
-      {
+  submitReview: async (wordId: number, rating: Rating) => {
+    try {
+      return await request<{ ok: boolean }>('/api/study/review', {
+        method: 'POST',
+        body: JSON.stringify({ wordId, rating }),
+      });
+    } catch (err) {
+      if (isNetworkFailure(err)) {
+        await outboxEnqueue({ kind: 'review', payload: { wordId, rating } });
+        return { ok: true };
+      }
+      throw err;
+    }
+  },
+  submitWriting: async (wordId: number, mistakes: number, totalStrokes: number) => {
+    try {
+      return await request<{
+        ok: boolean;
+        accuracy: number;
+        writingMastery: number;
+        writingReps: number;
+      }>('/api/study/writing', {
         method: 'POST',
         body: JSON.stringify({ wordId, mistakes, totalStrokes }),
+      });
+    } catch (err) {
+      if (isNetworkFailure(err)) {
+        await outboxEnqueue({ kind: 'writing', payload: { wordId, mistakes, totalStrokes } });
+        const total = Math.max(1, totalStrokes);
+        const accuracy = Math.max(0, Math.min(100, Math.round(((total - mistakes * 0.5) / total) * 100)));
+        return { ok: true, accuracy, writingMastery: accuracy, writingReps: 1 };
       }
-    ),
-  submitTone: (correct: boolean) =>
-    request<{ ok: boolean }>('/api/study/tone', {
-      method: 'POST',
-      body: JSON.stringify({ correct }),
-    }),
+      throw err;
+    }
+  },
+  submitTone: async (correct: boolean) => {
+    try {
+      return await request<{ ok: boolean }>('/api/study/tone', {
+        method: 'POST',
+        body: JSON.stringify({ correct }),
+      });
+    } catch (err) {
+      if (isNetworkFailure(err)) {
+        await outboxEnqueue({ kind: 'tone', payload: { correct } });
+        return { ok: true };
+      }
+      throw err;
+    }
+  },
 
   getLessons: (hsk?: string) => {
     const qs = new URLSearchParams();
     if (hsk && hsk !== 'all') qs.set('hsk', hsk);
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return request<{ lessons: LessonSummary[] }>(`/api/lessons${suffix}`);
+    return cachedGet<{ lessons: LessonSummary[] }>(`/api/lessons${suffix}`);
   },
   getWords: (params: { lesson?: string; hsk?: string; q?: string } = {}) => {
     const qs = new URLSearchParams();
     if (params.lesson) qs.set('lesson', params.lesson);
     if (params.hsk && params.hsk !== 'all') qs.set('hsk', params.hsk);
     if (params.q) qs.set('q', params.q);
-    return request<{ words: WordItem[] }>(`/api/words?${qs.toString()}`);
+    return cachedGet<{ words: WordItem[] }>(`/api/words?${qs.toString()}`);
   },
   createWord: (payload: {
     hanzi: string;
@@ -234,6 +379,40 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ words }),
     }),
+  updateWord: (id: number, payload: Partial<WordItem>) =>
+    request<{ word: WordItem }>(`/api/words/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteWord: (id: number) =>
+    request<{ ok: boolean }>(`/api/words/${id}`, { method: 'DELETE' }),
+
+  getDialogues: (hsk?: string) => {
+    const qs = new URLSearchParams();
+    if (hsk && hsk !== 'all') qs.set('hsk', hsk);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return cachedGet<{ dialogues: DialogueItem[] }>(`/api/dialogues${suffix}`);
+  },
+  getDialogue: (slug: string) =>
+    cachedGet<{ dialogue: DialogueItem }>(`/api/dialogues/${encodeURIComponent(slug)}`),
+
+  getTodayPhrase: () => cachedGet<{ phrase: DailyPhrase | null }>('/api/phrases/today'),
+  getPhrases: () => cachedGet<{ phrases: DailyPhrase[] }>('/api/phrases'),
+  createPhrase: (payload: {
+    zh: string;
+    pinyin: string;
+    ru: string;
+    note?: string;
+    author?: string;
+    targetDate?: string;
+  }) =>
+    request<{ phrase: DailyPhrase }>('/api/phrases', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deletePhrase: (id: number) =>
+    request<{ ok: boolean }>(`/api/phrases/${id}`, { method: 'DELETE' }),
+
   getAiStatus: () => request<AiStatus>('/api/ai/status'),
   extractPhoto: (imageDataUrl: string) =>
     request<{ words: ExtractedWord[] }>('/api/ai/extract-photo', {
@@ -283,24 +462,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  updateWord: (id: number, payload: Partial<WordItem>) =>
-    request<{ word: WordItem }>(`/api/words/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  deleteWord: (id: number) =>
-    request<{ ok: boolean }>(`/api/words/${id}`, { method: 'DELETE' }),
 
-  getDialogues: (hsk?: string) => {
-    const qs = new URLSearchParams();
-    if (hsk && hsk !== 'all') qs.set('hsk', hsk);
-    const suffix = qs.toString() ? `?${qs.toString()}` : '';
-    return request<{ dialogues: DialogueItem[] }>(`/api/dialogues${suffix}`);
-  },
-  getDialogue: (slug: string) =>
-    request<{ dialogue: DialogueItem }>(`/api/dialogues/${encodeURIComponent(slug)}`),
-
-  getSettings: () => request<UserSettings>('/api/settings'),
+  getSettings: () => cachedGet<UserSettings>('/api/settings'),
   updateSettings: (payload: Partial<Omit<UserSettings, 'pinEnabled'>>) =>
     request<{ ok: boolean }>('/api/settings', {
       method: 'PATCH',

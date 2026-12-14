@@ -4,6 +4,7 @@ import {
   BookOpen,
   Camera,
   Flame,
+  Heart,
   Layers,
   MessageCircle,
   PenTool,
@@ -11,7 +12,9 @@ import {
 } from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import AudioButton from '@/components/AudioButton.vue';
 import PhotoImportModal from '@/components/PhotoImportModal.vue';
+import ToneText from '@/components/ToneText.vue';
 import { useAppStore } from '@/stores/app';
 
 const router = useRouter();
@@ -43,6 +46,7 @@ function formatShortDay(isoDate: string): string {
 
 onMounted(() => {
   store.loadToday();
+  store.loadTodayPhrase();
 });
 </script>
 
@@ -96,6 +100,54 @@ onMounted(() => {
         <p v-if="goalPercent >= 100" class="text-xs text-[var(--sage)] font-medium mt-2">
           Дневная цель выполнена — ты молодец!
         </p>
+      </div>
+    </section>
+
+    <!-- Warm Daily Phrase / Personal Note -->
+    <section
+      v-if="store.todayPhrase"
+      class="cozy-card p-5 relative overflow-hidden"
+      :class="
+        store.todayPhrase.is_custom
+          ? 'border-[var(--accent)]/40 bg-[var(--accent-soft)]/25'
+          : ''
+      "
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 text-[var(--accent)]">
+            <Heart v-if="store.todayPhrase.is_custom" class="w-3.5 h-3.5 fill-current" />
+            <Sparkles v-else class="w-3.5 h-3.5" />
+            <span>
+              {{
+                store.todayPhrase.is_custom && store.todayPhrase.author
+                  ? `Послание дня · ${store.todayPhrase.author}`
+                  : 'Фраза дня'
+              }}
+            </span>
+          </p>
+
+          <p class="font-hanzi text-xl sm:text-2xl font-medium leading-snug pt-0.5">
+            {{ store.todayPhrase.zh }}
+          </p>
+
+          <p v-if="store.todayPhrase.pinyin" class="text-xs sm:text-sm font-semibold">
+            <ToneText :pinyin="store.todayPhrase.pinyin" />
+          </p>
+
+          <p class="text-sm text-[var(--text-primary)] pt-0.5">
+            {{ store.todayPhrase.ru }}
+          </p>
+
+          <p v-if="store.todayPhrase.note" class="text-xs text-[var(--text-secondary)] pt-1">
+            {{ store.todayPhrase.note }}
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-1.5 shrink-0">
+          <AudioButton :text="store.todayPhrase.zh" compact />
+          <AudioButton :text="store.todayPhrase.zh" rate="slow" compact />
+        </div>
       </div>
     </section>
 

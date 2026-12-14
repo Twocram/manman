@@ -2,10 +2,13 @@
 import {
   AudioLines,
   BookOpen,
+  CheckCircle2,
+  CloudOff,
   Home,
   Layers,
   MessageCircle,
   PenTool,
+  RefreshCw,
   Settings,
 } from 'lucide-vue-next';
 import { onBeforeUnmount, onMounted } from 'vue';
@@ -30,13 +33,39 @@ function onUnauthorized() {
   store.handleUnauthorized();
 }
 
+function onOnline() {
+  store.setOnlineState(true);
+}
+
+function onOffline() {
+  store.setOnlineState(false);
+}
+
+function onOutboxChanged() {
+  store.refreshPendingCount();
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible' && navigator.onLine) {
+    store.syncOfflineQueue();
+  }
+}
+
 onMounted(() => {
   window.addEventListener('manman:unauthorized', onUnauthorized);
+  window.addEventListener('manman:outbox-changed', onOutboxChanged);
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
+  document.addEventListener('visibilitychange', onVisibilityChange);
   store.bootstrap();
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('manman:unauthorized', onUnauthorized);
+  window.removeEventListener('manman:outbox-changed', onOutboxChanged);
+  window.removeEventListener('online', onOnline);
+  window.removeEventListener('offline', onOffline);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
 });
 </script>
 
@@ -144,6 +173,45 @@ onBeforeUnmount(() => {
 
       <!-- Main Viewport -->
       <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 pb-24 md:py-8 md:pb-10">
+        <!-- Gentle Offline / Sync Banner -->
+        <div
+          v-if="!store.isOnline || store.pendingSyncCount > 0 || store.justSyncedMessage"
+          class="mb-4 rounded-xl px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-2 border"
+          :class="
+            !store.isOnline
+              ? 'bg-[var(--amber-soft)] border-[var(--amber)]/40 text-[var(--amber)]'
+              : store.justSyncedMessage
+                ? 'bg-[var(--sage-soft)] border-[var(--sage)]/40 text-[var(--sage)]'
+                : 'bg-[var(--bg-soft)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+          "
+        >
+          <span class="flex items-center gap-2">
+            <CloudOff v-if="!store.isOnline" class="w-3.5 h-3.5 shrink-0" />
+            <CheckCircle2 v-else-if="store.justSyncedMessage" class="w-3.5 h-3.5 shrink-0" />
+            <RefreshCw v-else class="w-3.5 h-3.5 shrink-0" :class="store.syncing ? 'animate-spin' : ''" />
+
+            <template v-if="!store.isOnline">
+              Офлайн-режим · прогресс сохраняется локально
+              <span v-if="store.pendingSyncCount > 0">(в очереди: {{ store.pendingSyncCount }})</span>
+            </template>
+            <template v-else-if="store.justSyncedMessage">
+              {{ store.justSyncedMessage }}
+            </template>
+            <template v-else>
+              Синхронизация ответов ({{ store.pendingSyncCount }})...
+            </template>
+          </span>
+
+          <button
+            v-if="store.isOnline && store.pendingSyncCount > 0 && !store.syncing"
+            type="button"
+            class="underline font-semibold cursor-pointer shrink-0"
+            @click="store.syncOfflineQueue()"
+          >
+            Отправить
+          </button>
+        </div>
+
         <RouterView />
       </main>
 
