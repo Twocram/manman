@@ -394,10 +394,10 @@ function nextPuzzle() {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="space-y-5">
     <!-- Filter bar -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
+      <div class="chip-row">
         <button
           v-for="lvl in [
             { id: 'all' as const, label: 'Все' },
@@ -407,137 +407,134 @@ function nextPuzzle() {
           ]"
           :key="String(lvl.id)"
           type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-          :class="
-            selectedHsk === lvl.id
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
+          class="chip"
+          :class="selectedHsk === lvl.id ? 'is-active' : ''"
           @click="setHsk(lvl.id)"
         >
           {{ lvl.label }}
         </button>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <button
           type="button"
-          class="cozy-btn cozy-btn-soft px-2.5 py-1.5 text-xs"
+          class="chip inline-flex items-center gap-1.5"
+          :class="showPinyin ? 'is-active' : ''"
           @click="showPinyin = !showPinyin"
         >
-          <Eye v-if="showPinyin" class="w-3.5 h-3.5" />
-          <EyeOff v-else class="w-3.5 h-3.5" />
+          <Eye v-if="showPinyin" class="w-3.5 h-3.5" :stroke-width="1.65" />
+          <EyeOff v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
           Пиньинь
         </button>
-        <span class="text-xs text-[var(--text-muted)]">
+        <span class="font-mono-num text-[13px] text-[var(--text-muted)]">
           {{ (puzzleIndex % filteredPuzzles.length) + 1 }} / {{ filteredPuzzles.length }}
         </span>
       </div>
     </div>
 
-    <!-- Puzzle Card -->
-    <section class="cozy-card p-5 sm:p-6 space-y-5">
-      <div class="flex items-center justify-between text-xs text-[var(--text-muted)]">
-        <span class="px-2 py-0.5 rounded-md font-bold bg-[var(--bg-soft)] text-[var(--text-secondary)]">
+    <!-- Puzzle Surface -->
+    <section class="surface p-6 sm:p-7 space-y-6">
+      <div class="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
+        <span class="font-mono-num font-medium text-[var(--text-secondary)]">
           HSK {{ currentPuzzle.hsk }}
         </span>
-        <span v-if="score.total > 0">
+        <span v-if="score.total > 0" class="font-mono-num">
           Верно: {{ score.correct }} / {{ score.total }}
         </span>
       </div>
 
       <div class="space-y-1">
-        <p class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Собери фразу на китайском</p>
-        <h2 class="text-lg sm:text-xl font-bold">{{ currentPuzzle.ru }}</h2>
+        <p class="text-[13px] text-[var(--text-muted)]">Собери фразу на китайском</p>
+        <h2 class="text-[20px] sm:text-[22px] font-semibold leading-snug">{{ currentPuzzle.ru }}</h2>
       </div>
 
       <!-- Assembled Answer Strip -->
       <div
-        class="min-h-[72px] rounded-2xl border-2 border-dashed p-3 flex flex-wrap items-center gap-2 transition"
+        class="min-h-[76px] rounded-[var(--r-md)] border border-dashed p-3.5 flex flex-wrap items-center gap-2 transition-colors"
         :class="
           checked === 'correct'
-            ? 'border-[var(--sage)] bg-[var(--sage-soft)]/45'
+            ? 'border-[var(--sage)] bg-[var(--sage-soft)]/50'
             : checked === 'wrong'
-              ? 'border-[var(--tone-1)] bg-[var(--accent-soft)]/40'
+              ? 'border-[var(--tone-1)] bg-[var(--accent-soft)]/45'
               : 'border-[var(--border-strong)] bg-[var(--bg-page)]'
         "
       >
         <span
           v-if="placedIndices.length === 0"
-          class="text-xs text-[var(--text-muted)] mx-auto select-none"
+          class="text-[14px] text-[var(--text-muted)] mx-auto select-none"
         >
-          Нажимай на слова ниже по порядку...
+          Нажимай на слова ниже по порядку
         </span>
 
         <button
           v-for="(tileIdx, pos) in placedIndices"
           :key="`placed-${pos}-${tileIdx}`"
           type="button"
-          class="px-3.5 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--accent)]/50 shadow-xs text-center transition active:scale-95 cursor-pointer"
+          class="px-3.5 py-2 rounded-[var(--r-btn)] bg-[var(--bg-surface)] border border-[var(--accent)] text-center transition-transform active:scale-[0.98] cursor-pointer"
           @click="removeTile(pos)"
         >
-          <div class="font-hanzi text-lg font-medium leading-tight">
+          <div class="font-hanzi text-[19px] leading-tight text-[var(--text-primary)]">
             {{ currentPuzzle.tiles[tileIdx]!.zh }}
           </div>
-          <div v-if="showPinyin" class="text-[11px] font-medium">
+          <div v-if="showPinyin" class="text-[13px] font-medium">
             <ToneText :pinyin="currentPuzzle.tiles[tileIdx]!.pinyin" />
           </div>
         </button>
       </div>
 
       <!-- Shuffled Word Bank -->
-      <div class="flex flex-wrap gap-2 justify-center pt-1">
+      <div class="flex flex-wrap gap-2 justify-center">
         <button
           v-for="tileIdx in shuffledOrder"
           :key="`bank-${tileIdx}`"
           type="button"
           :disabled="placedIndices.includes(tileIdx)"
-          class="px-3.5 py-2 rounded-xl border transition text-center"
+          class="px-3.5 py-2 rounded-[var(--r-btn)] border transition-colors text-center"
           :class="
             placedIndices.includes(tileIdx)
-              ? 'bg-[var(--bg-soft)]/50 border-dashed border-[var(--border-subtle)] opacity-30 cursor-default'
-              : 'bg-[var(--bg-surface)] border-[var(--border-strong)] hover:border-[var(--accent)] active:scale-95 shadow-xs cursor-pointer'
+              ? 'bg-[var(--bg-page)] border-dashed border-[var(--border-subtle)] opacity-30 cursor-default'
+              : 'bg-[var(--bg-surface)] border-[var(--border-strong)] hover:border-[var(--text-primary)] active:scale-[0.98] cursor-pointer'
           "
           @click="addTile(tileIdx)"
         >
-          <div class="font-hanzi text-lg font-medium leading-tight">
+          <div class="font-hanzi text-[19px] leading-tight text-[var(--text-primary)]">
             {{ currentPuzzle.tiles[tileIdx]!.zh }}
           </div>
-          <div v-if="showPinyin" class="text-[11px] font-medium">
+          <div v-if="showPinyin" class="text-[13px] font-medium">
             <ToneText :pinyin="currentPuzzle.tiles[tileIdx]!.pinyin" />
           </div>
         </button>
       </div>
 
-      <!-- Feedback Banner -->
+      <!-- Feedback (editorial left rule, no nested card box) -->
       <div
         v-if="checked === 'correct'"
-        class="rounded-2xl bg-[var(--sage-soft)]/80 border border-[var(--sage)]/30 p-4 space-y-2"
+        class="border-l-2 border-[var(--sage)] pl-4 py-1 space-y-1.5"
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-bold text-[var(--sage)] flex items-center gap-1.5">
-            <CheckCircle2 class="w-4 h-4" />
-            Верно! {{ currentPuzzle.zh }}
+          <span class="text-[15px] font-semibold text-[var(--sage)] flex items-center gap-1.5">
+            <CheckCircle2 class="w-4 h-4" :stroke-width="1.8" />
+            Верно · {{ currentPuzzle.zh }}
           </span>
           <div class="flex gap-1">
             <AudioButton :text="currentPuzzle.zh" compact />
             <AudioButton :text="currentPuzzle.zh" rate="slow" compact />
           </div>
         </div>
-        <p class="text-xs font-semibold"><ToneText :pinyin="currentPuzzle.pinyin" /></p>
-        <p class="text-xs text-[var(--text-primary)] flex items-start gap-1.5 pt-1">
-          <Lightbulb class="w-3.5 h-3.5 text-[var(--amber)] shrink-0 mt-0.5" />
+        <p class="text-[14px] font-medium"><ToneText :pinyin="currentPuzzle.pinyin" /></p>
+        <p class="text-[14px] text-[var(--text-secondary)] flex items-start gap-1.5 pt-0.5">
+          <Lightbulb class="w-4 h-4 text-[var(--amber)] shrink-0 mt-0.5" :stroke-width="1.65" />
           <span>{{ currentPuzzle.tip }}</span>
         </p>
       </div>
 
       <div
         v-else-if="checked === 'wrong'"
-        class="rounded-2xl bg-[var(--accent-soft)]/80 border border-[var(--tone-1)]/30 p-3.5 space-y-1.5 text-xs"
+        class="border-l-2 border-[var(--tone-1)] pl-4 py-1 space-y-1 text-[14px]"
       >
-        <p class="font-bold text-[var(--tone-1)] flex items-center gap-1.5">
-          <XCircle class="w-4 h-4" />
-          Порядок слов чуть другой — попробуй переставить!
+        <p class="font-semibold text-[var(--tone-1)] flex items-center gap-1.5">
+          <XCircle class="w-4 h-4" :stroke-width="1.8" />
+          Порядок слов чуть другой — попробуй переставить
         </p>
         <p class="text-[var(--text-secondary)]">
           Подсказка: {{ currentPuzzle.tip }}
@@ -545,10 +542,10 @@ function nextPuzzle() {
       </div>
 
       <!-- Actions -->
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+      <div class="flex items-center justify-between gap-2 pt-4 border-t border-[var(--border-subtle)]">
         <button
           type="button"
-          class="cozy-btn cozy-btn-soft px-3.5 py-2 text-xs"
+          class="cozy-btn cozy-btn-soft h-10 px-3.5 text-[13px]"
           @click="
             () => {
               placedIndices = [];
@@ -556,25 +553,25 @@ function nextPuzzle() {
             }
           "
         >
-          <RotateCcw class="w-3.5 h-3.5" />
+          <RotateCcw class="w-3.5 h-3.5" :stroke-width="1.65" />
           Сбросить
         </button>
 
         <button
           v-if="checked === 'correct'"
           type="button"
-          class="cozy-btn cozy-btn-primary px-5 py-2.5 text-sm"
+          class="cozy-btn cozy-btn-primary h-10 px-5 text-[14px]"
           @click="nextPuzzle"
         >
           Следующая фраза
-          <ArrowRight class="w-4 h-4" />
+          <ArrowRight class="w-4 h-4" :stroke-width="1.65" />
         </button>
 
         <button
           v-else
           type="button"
           :disabled="placedIndices.length !== currentPuzzle.tiles.length"
-          class="cozy-btn cozy-btn-primary px-5 py-2.5 text-sm disabled:opacity-45"
+          class="cozy-btn cozy-btn-primary h-10 px-5 text-[14px] disabled:opacity-45"
           @click="checkAnswer"
         >
           Проверить

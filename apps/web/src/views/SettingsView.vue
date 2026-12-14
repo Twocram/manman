@@ -6,7 +6,6 @@ import {
   Lock,
   Moon,
   Plus,
-  Sparkles,
   Sun,
   Trash2,
   Unlock,
@@ -133,34 +132,44 @@ async function savePin(clear = false) {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="space-y-8">
+    <header class="pb-5 border-b border-[var(--border-subtle)]">
+      <h1 class="font-display font-semibold text-[38px] leading-tight">Настройки</h1>
+      <p class="text-[14px] text-[var(--text-secondary)] mt-1">
+        Оформление, озвучка, защита PIN-кодом и личные фразы дня
+      </p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-6 space-y-6">
+
     <!-- Appearance & Learning Preferences -->
-    <section class="cozy-card p-5 space-y-5">
-      <h2 class="text-base font-bold">Уют и обучение</h2>
+    <section class="surface p-6 space-y-5">
+      <h2 class="text-[15px] font-semibold">Оформление и обучение</h2>
 
       <!-- Theme -->
       <div class="flex items-center justify-between gap-4">
         <div>
-          <p class="text-sm font-semibold">Оформление</p>
-          <p class="text-xs text-[var(--text-secondary)]">Светлая рисовая бумага или тёплая тёмная тема</p>
+          <p class="text-[15px] font-medium">Тема</p>
+          <p class="text-[13px] text-[var(--text-secondary)]">Светлый фарфор или глубокий нефрит</p>
         </div>
-        <div class="flex gap-1.5 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
+        <div class="chip-row">
           <button
             type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-            :class="store.settings.theme === 'light' ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm' : 'text-[var(--text-secondary)]'"
+            class="chip inline-flex items-center gap-1.5"
+            :class="store.settings.theme === 'light' ? 'is-active' : ''"
             @click="store.updateSettings({ theme: 'light' })"
           >
-            <Sun class="w-3.5 h-3.5" />
+            <Sun class="w-3.5 h-3.5" :stroke-width="1.65" />
             Светлая
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-            :class="store.settings.theme === 'dark' ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm' : 'text-[var(--text-secondary)]'"
+            class="chip inline-flex items-center gap-1.5"
+            :class="store.settings.theme === 'dark' ? 'is-active' : ''"
             @click="store.updateSettings({ theme: 'dark' })"
           >
-            <Moon class="w-3.5 h-3.5" />
+            <Moon class="w-3.5 h-3.5" :stroke-width="1.65" />
             Тёмная
           </button>
         </div>
@@ -169,20 +178,16 @@ async function savePin(clear = false) {
       <!-- Daily Goal -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
         <div>
-          <p class="text-sm font-semibold">Дневная цель</p>
-          <p class="text-xs text-[var(--text-secondary)]">Сколько повторений в день комфортно</p>
+          <p class="text-[15px] font-medium">Дневная цель</p>
+          <p class="text-[13px] text-[var(--text-secondary)]">Комфортное число повторений в день</p>
         </div>
-        <div class="flex gap-1.5">
+        <div class="chip-row">
           <button
             v-for="g in [10, 15, 20, 30]"
             :key="g"
             type="button"
-            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer"
-            :class="
-              store.settings.dailyGoal === g
-                ? 'bg-[var(--accent)] text-[#fffdf9] border-[var(--accent)]'
-                : 'bg-[var(--bg-soft)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
-            "
+            class="chip font-mono-num"
+            :class="store.settings.dailyGoal === g ? 'is-active' : ''"
             @click="store.updateSettings({ dailyGoal: g })"
           >
             {{ g }}
@@ -193,22 +198,25 @@ async function savePin(clear = false) {
       <!-- Tone colors -->
       <div class="flex items-center justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
         <div>
-          <p class="text-sm font-semibold">Подсветка тонов цветом</p>
-          <p class="text-xs text-[var(--text-secondary)]">
-            <span class="tone-1 font-semibold">1-й</span> ·
-            <span class="tone-2 font-semibold">2-й</span> ·
-            <span class="tone-3 font-semibold">3-й</span> ·
-            <span class="tone-4 font-semibold">4-й</span>
+          <p class="text-[15px] font-medium">Цветная разметка тонов</p>
+          <p class="text-[13px] text-[var(--text-secondary)]">
+            <span class="tone-1 font-medium">1-й</span> ·
+            <span class="tone-2 font-medium">2-й</span> ·
+            <span class="tone-3 font-medium">3-й</span> ·
+            <span class="tone-4 font-medium">4-й</span>
           </p>
         </div>
         <button
           type="button"
-          class="w-12 h-7 rounded-full transition-colors p-1 cursor-pointer"
-          :class="store.settings.showToneColors ? 'bg-[var(--accent)]' : 'bg-[var(--bg-muted)]'"
+          role="switch"
+          :aria-checked="store.settings.showToneColors"
+          aria-label="Цветная разметка тонов"
+          class="w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer"
+          :class="store.settings.showToneColors ? 'bg-[var(--text-primary)]' : 'bg-[var(--border-strong)]'"
           @click="store.updateSettings({ showToneColors: !store.settings.showToneColors })"
         >
           <div
-            class="w-5 h-5 rounded-full bg-white shadow transition-transform"
+            class="w-5 h-5 rounded-full bg-[var(--bg-surface)] transition-transform"
             :class="store.settings.showToneColors ? 'translate-x-5' : 'translate-x-0'"
           />
         </button>
@@ -216,74 +224,74 @@ async function savePin(clear = false) {
     </section>
 
     <!-- Audio / TTS settings -->
-    <section class="cozy-card p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold">Озвучка</h2>
+    <section class="surface p-6 space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[15px] font-semibold">Озвучка</h2>
         <button
           type="button"
-          class="cozy-btn cozy-btn-soft px-3 py-1.5 text-xs"
+          class="cozy-btn cozy-btn-soft h-9 px-3.5 text-[13px]"
           @click="speak('你好！欢迎来到慢慢。')"
         >
-          <Volume2 class="w-3.5 h-3.5" />
+          <Volume2 class="w-3.5 h-3.5" :stroke-width="1.65" />
           Проверить голос
         </button>
       </div>
 
-      <div class="space-y-2">
-        <p class="text-xs font-semibold text-[var(--text-secondary)]">Источник голоса</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="space-y-2.5">
+        <p class="text-[13px] font-medium text-[var(--text-secondary)]">Источник голоса</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
-            class="p-3.5 rounded-xl border text-left transition cursor-pointer"
+            class="p-4 rounded-[var(--r-md)] border text-left transition-colors cursor-pointer"
             :class="
               store.settings.ttsEngine === 'server'
-                ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-                : 'bg-[var(--bg-page)] border-[var(--border-subtle)]'
+                ? 'bg-[var(--bg-soft)] border-[var(--text-primary)]'
+                : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             "
             @click="store.updateSettings({ ttsEngine: 'server' })"
           >
-            <p class="text-sm font-bold">Серверная озвучка (Youdao / Google)</p>
-            <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-              Кэшируется на сервере и в PWA, автопереход на голос Apple офлайн
+            <p class="text-[14px] font-semibold text-[var(--text-primary)]">Серверная озвучка</p>
+            <p class="text-[13px] text-[var(--text-secondary)] mt-1 leading-snug">
+              Youdao / Google с кэшем в PWA, автопереход на Apple офлайн
             </p>
           </button>
 
           <button
             type="button"
-            class="p-3.5 rounded-xl border text-left transition cursor-pointer"
+            class="p-4 rounded-[var(--r-md)] border text-left transition-colors cursor-pointer"
             :class="
               store.settings.ttsEngine === 'browser'
-                ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-                : 'bg-[var(--bg-page)] border-[var(--border-subtle)]'
+                ? 'bg-[var(--bg-soft)] border-[var(--text-primary)]'
+                : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             "
             @click="store.updateSettings({ ttsEngine: 'browser' })"
           >
-            <p class="text-sm font-bold">Голос устройства (Apple)</p>
-            <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-              Встроенный синтезатор iPhone / MacBook — мгновенно и без сети
+            <p class="text-[14px] font-semibold text-[var(--text-primary)]">Голос устройства</p>
+            <p class="text-[13px] text-[var(--text-secondary)] mt-1 leading-snug">
+              Встроенный синтезатор iPhone / MacBook — мгновенно без сети
             </p>
           </button>
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-4 pt-3 border-t border-[var(--border-subtle)]">
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
         <div>
-          <p class="text-sm font-semibold">Скорость по умолчанию</p>
-          <p class="text-xs text-[var(--text-secondary)]">Медленную всегда можно нажать отдельно</p>
+          <p class="text-[15px] font-medium">Скорость по умолчанию</p>
+          <p class="text-[13px] text-[var(--text-secondary)]">Медленную всегда можно нажать отдельно</p>
         </div>
-        <div class="flex gap-1.5 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
+        <div class="chip-row">
           <button
             type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-            :class="store.settings.speechRate === 'normal' ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm' : 'text-[var(--text-secondary)]'"
+            class="chip"
+            :class="store.settings.speechRate === 'normal' ? 'is-active' : ''"
             @click="store.updateSettings({ speechRate: 'normal' })"
           >
             Обычная
           </button>
           <button
             type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-            :class="store.settings.speechRate === 'slow' ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm' : 'text-[var(--text-secondary)]'"
+            class="chip font-mono-num"
+            :class="store.settings.speechRate === 'slow' ? 'is-active' : ''"
             @click="store.updateSettings({ speechRate: 'slow' })"
           >
             0.7×
@@ -291,41 +299,43 @@ async function savePin(clear = false) {
         </div>
       </div>
     </section>
+      </div>
 
+      <div class="lg:col-span-6 space-y-6">
     <!-- PIN Lock -->
-    <section class="cozy-card p-5 space-y-3">
-      <div class="flex items-center justify-between">
+    <section class="surface p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold flex items-center gap-2">
-            <Lock v-if="store.pinEnabled" class="w-4 h-4 text-[var(--sage)]" />
-            <Unlock v-else class="w-4 h-4 text-[var(--text-muted)]" />
+          <h2 class="text-[15px] font-semibold flex items-center gap-2">
+            <Lock v-if="store.pinEnabled" class="w-4 h-4 text-[var(--sage)]" :stroke-width="1.65" />
+            <Unlock v-else class="w-4 h-4 text-[var(--text-muted)]" :stroke-width="1.65" />
             Защита PIN-кодом
           </h2>
-          <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-            Полезно при публикации на VPS, чтобы доступом пользовалась только она
+          <p class="text-[13px] text-[var(--text-secondary)] mt-0.5">
+            Чтобы доступом к словарю и прогрессу пользовалась только она
           </p>
         </div>
         <span
-          class="text-xs font-semibold px-2.5 py-1 rounded-full"
-          :class="store.pinEnabled ? 'bg-[var(--sage-soft)] text-[var(--sage)]' : 'bg-[var(--bg-soft)] text-[var(--text-muted)]'"
+          class="text-[13px] font-medium shrink-0"
+          :class="store.pinEnabled ? 'text-[var(--sage)]' : 'text-[var(--text-muted)]'"
         >
           {{ store.pinEnabled ? 'Включён' : 'Выключен' }}
         </span>
       </div>
 
-      <form class="flex flex-wrap gap-2 pt-1" @submit.prevent="savePin(false)">
+      <form class="flex flex-wrap gap-2" @submit.prevent="savePin(false)">
         <input
           v-model="newPin"
           type="password"
           inputmode="numeric"
           placeholder="4–8 цифр..."
           maxlength="8"
-          class="flex-1 min-w-[140px] px-3.5 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          class="flex-1 min-w-[140px] h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
         />
         <button
           type="submit"
           :disabled="savingPin || !newPin"
-          class="cozy-btn cozy-btn-primary px-4 py-2 text-xs disabled:opacity-50"
+          class="cozy-btn cozy-btn-primary h-10 px-4 text-[13px] disabled:opacity-50"
         >
           {{ store.pinEnabled ? 'Сменить PIN' : 'Включить PIN' }}
         </button>
@@ -333,87 +343,80 @@ async function savePin(clear = false) {
           v-if="store.pinEnabled"
           type="button"
           :disabled="savingPin"
-          class="cozy-btn cozy-btn-soft px-3.5 py-2 text-xs"
+          class="cozy-btn cozy-btn-soft h-10 px-3.5 text-[13px]"
           @click="savePin(true)"
         >
           Отключить
         </button>
       </form>
 
-      <p v-if="pinMessage" class="text-xs text-[var(--sage)] font-medium">{{ pinMessage }}</p>
-      <p v-if="pinError" class="text-xs text-[var(--tone-1)]">{{ pinError }}</p>
+      <p v-if="pinMessage" class="text-[13px] text-[var(--sage)] font-medium">{{ pinMessage }}</p>
+      <p v-if="pinError" class="text-[13px] text-[var(--tone-1)]">{{ pinError }}</p>
     </section>
 
     <!-- AI Assistant Status -->
-    <section class="cozy-card p-5 space-y-3">
+    <section class="surface p-6 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-sm font-bold text-[var(--accent)]">
-          <Sparkles class="w-4 h-4" />
-          <span>AI-помощник (Groq)</span>
-        </div>
+        <h2 class="text-[15px] font-semibold">AI-помощник (Groq)</h2>
         <span
           v-if="aiStatus"
-          class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
-          :class="
-            aiStatus.configured
-              ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
-              : 'bg-[var(--bg-soft)] text-[var(--text-muted)]'
-          "
+          class="text-[13px] font-medium"
+          :class="aiStatus.configured ? 'text-[var(--sage)]' : 'text-[var(--text-muted)]'"
         >
           {{ aiStatus.configured ? 'Подключён' : 'Не настроен' }}
         </span>
       </div>
 
-      <p v-if="aiStatus?.configured" class="text-xs text-[var(--text-secondary)] leading-relaxed">
-        Работают распознавание слов с фото, автозаполнение карточек, объяснения слов, проверка произношения и AI-диалоги.
+      <p v-if="aiStatus?.configured" class="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+        Работают распознавание слов с фото, автозаполнение карточек, объяснения, проверка произношения, генерация историй и AI-диалоги.
       </p>
 
-      <p v-else class="text-xs text-[var(--text-secondary)] leading-relaxed">
-        Для AI-функций добавьте бесплатный ключ Groq (<code>AI_API_KEY</code>) в <code>.env</code> на сервере.
+      <p v-else class="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+        Для AI-функций добавьте ключ Groq (<code>AI_API_KEY</code>) в <code>.env</code> на сервере.
       </p>
     </section>
 
     <!-- Personal Daily Phrases Manager -->
-    <section class="cozy-card p-5 space-y-3">
+    <section class="surface p-6 space-y-4">
       <button
         type="button"
-        class="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+        class="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
         @click="showPhrasesManager = !showPhrasesManager"
       >
         <div>
-          <h2 class="text-sm font-bold flex items-center gap-2">
-            <Heart class="w-4 h-4 text-[var(--accent)]" />
+          <h2 class="text-[15px] font-semibold flex items-center gap-2">
+            <Heart class="w-4 h-4 text-[var(--accent)]" :stroke-width="1.65" />
             <span>Личные фразы дня</span>
           </h2>
-          <p class="text-xs text-[var(--text-secondary)] mt-0.5">
+          <p class="text-[13px] text-[var(--text-secondary)] mt-0.5">
             Добавить своё тёплое послание на китайском для главного экрана
           </p>
         </div>
         <ChevronDown
           class="w-4 h-4 text-[var(--text-muted)] transition-transform shrink-0"
+          :stroke-width="1.65"
           :class="showPhrasesManager ? 'rotate-180' : ''"
         />
       </button>
 
-      <div v-if="showPhrasesManager" class="pt-3 border-t border-[var(--border-subtle)] space-y-4">
+      <div v-if="showPhrasesManager" class="pt-4 border-t border-[var(--border-subtle)] space-y-4">
         <form class="space-y-2.5" @submit.prevent="saveCustomPhrase">
           <div class="flex gap-2">
             <input
               v-model="phraseForm.ru"
               required
               placeholder="Послание по-русски (напр. «Ты у меня самая лучшая!»)"
-              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+              class="flex-1 min-w-0 h-10 px-3 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
             <button
               type="button"
               :disabled="translatingPhrase || !phraseForm.ru.trim()"
-              class="cozy-btn cozy-btn-soft px-3 py-2 text-xs shrink-0 disabled:opacity-50"
+              class="cozy-btn cozy-btn-soft h-10 px-3.5 text-[13px] shrink-0 disabled:opacity-50"
               title="Перевести на китайский с пиньинем через AI"
               @click="translatePhraseWithAi"
             >
-              <Loader2 v-if="translatingPhrase" class="w-3.5 h-3.5 animate-spin" />
-              <Sparkles v-else class="w-3.5 h-3.5 text-[var(--accent)]" />
-              <span>AI</span>
+              <Loader2 v-if="translatingPhrase" class="w-3.5 h-3.5 animate-spin" :stroke-width="1.65" />
+              <span>{{ translatingPhrase ? '...' : 'Перевести' }}</span>
             </button>
           </div>
 
@@ -422,12 +425,12 @@ async function savePin(clear = false) {
               v-model="phraseForm.zh"
               required
               placeholder="По-китайски (напр. 你是最棒的！)"
-              class="px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] font-hanzi text-sm focus:outline-none focus:border-[var(--accent)]"
+              class="h-10 px-3 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] font-hanzi text-[15px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
             <input
               v-model="phraseForm.pinyin"
               placeholder="Пиньинь (Nǐ shì zuì bàng de!)"
-              class="px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+              class="h-10 px-3 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
@@ -435,58 +438,62 @@ async function savePin(clear = false) {
             <input
               v-model="phraseForm.author"
               placeholder="Подпись (напр. от Артёма)"
-              class="px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+              class="h-10 px-3 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
             <input
               v-model="phraseForm.note"
               placeholder="Короткая заметка (необязательно)"
-              class="px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+              class="h-10 px-3 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
-          <label class="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
+          <label class="flex items-center gap-2 text-[13px] text-[var(--text-secondary)] cursor-pointer select-none pt-1">
             <input v-model="phraseForm.forToday" type="checkbox" class="accent-[var(--accent)]" />
             <span>Показать на главном экране прямо сегодня</span>
           </label>
 
-          <p v-if="phraseMsg" class="text-xs text-[var(--sage)] font-medium">{{ phraseMsg }}</p>
-          <p v-if="phraseErr" class="text-xs text-[var(--tone-1)]">{{ phraseErr }}</p>
+          <p v-if="phraseMsg" class="text-[13px] text-[var(--sage)] font-medium">{{ phraseMsg }}</p>
+          <p v-if="phraseErr" class="text-[13px] text-[var(--tone-1)]">{{ phraseErr }}</p>
 
           <button
             type="submit"
             :disabled="savingPhrase"
-            class="cozy-btn cozy-btn-primary px-4 py-2 text-xs disabled:opacity-50"
+            class="cozy-btn cozy-btn-primary h-10 px-4 text-[13px] disabled:opacity-50"
           >
-            <Plus class="w-3.5 h-3.5" />
+            <Plus class="w-3.5 h-3.5" :stroke-width="1.65" />
             {{ savingPhrase ? 'Сохраняю...' : 'Добавить фразу' }}
           </button>
         </form>
 
-        <div v-if="customPhrases.length > 0" class="space-y-2 pt-2 border-t border-[var(--border-subtle)]">
-          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Добавленные послания:</p>
-          <div
-            v-for="p in customPhrases"
-            :key="p.id"
-            class="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] px-3 py-2"
-          >
-            <div class="min-w-0">
-              <p class="font-hanzi text-sm font-medium truncate">{{ p.zh }}</p>
-              <p class="text-xs text-[var(--text-secondary)] truncate">
-                {{ p.ru }}
-                <span v-if="p.target_date" class="text-[var(--text-muted)]">· {{ p.target_date }}</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--tone-1)] cursor-pointer shrink-0"
-              title="Удалить"
-              @click="deleteCustomPhrase(p.id)"
+        <div v-if="customPhrases.length > 0" class="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+          <p class="text-[13px] font-medium text-[var(--text-muted)]">Добавленные послания</p>
+          <div class="ruled-list">
+            <div
+              v-for="p in customPhrases"
+              :key="p.id"
+              class="ruled-row py-3 cursor-default"
             >
-              <Trash2 class="w-3.5 h-3.5" />
-            </button>
+              <div class="min-w-0">
+                <p class="font-hanzi text-[15px] text-[var(--text-primary)] truncate">{{ p.zh }}</p>
+                <p class="text-[13px] text-[var(--text-secondary)] truncate">
+                  {{ p.ru }}
+                  <span v-if="p.target_date" class="font-mono-num text-[var(--text-muted)]">· {{ p.target_date }}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                class="w-8 h-8 rounded-[var(--r-btn)] text-[var(--text-muted)] hover:text-[var(--tone-1)] flex items-center justify-center cursor-pointer shrink-0"
+                title="Удалить"
+                @click="deleteCustomPhrase(p.id)"
+              >
+                <Trash2 class="w-4 h-4" :stroke-width="1.65" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </section>
+      </div>
+    </div>
   </div>
 </template>

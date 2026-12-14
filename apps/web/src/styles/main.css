@@ -1,163 +1,513 @@
 @import "tailwindcss";
 
+/* ============================================================================
+   慢慢 Mànmàn — Celadon & Porcelain (青瓷 · Song Dynasty Ceramic Studio)
+   Cool porcelain ground (#F7F9F8), deep jade-teal ink (#06525C), crisp pure
+   ceramic cards (#FFFFFF), inverted deep-jade focal stages, and a restrained
+   vermilion potter's seal (#C94A38). Zero generic black/beige, zero purple.
+   ============================================================================ */
+
 :root {
-  --bg-page: #faf6f0;
-  --bg-surface: #fffdf9;
-  --bg-soft: #f3ece1;
-  --bg-muted: #ebe2d4;
-  --border-subtle: #e7ddd0;
-  --border-strong: #d8cab8;
+  --bg-page: #f7f9f8;
+  --bg-surface: #ffffff;
+  --bg-soft: #ebf0ee;
+  --bg-muted: #dce5e2;
 
-  --text-primary: #2c2623;
-  --text-secondary: #685d55;
-  --text-muted: #988b80;
+  --text-primary: #06525c;
+  --text-secondary: #2d666f;
+  --text-muted: #5c848b;
 
-  --accent: #c85a46;
-  --accent-hover: #b44c39;
-  --accent-soft: #f8e6e2;
+  --accent: #06525c;
+  --accent-hover: #043d45;
+  --accent-soft: rgba(6, 82, 92, 0.08);
 
-  --sage: #588157;
-  --sage-soft: #e6f0e6;
-  --amber: #c98234;
-  --amber-soft: #f8ecd9;
+  /* Inverted deep celadon-jade focal stage */
+  --stage-bg: #06525c;
+  --stage-surface: #0b616d;
+  --stage-fg: #f7f9f8;
+  --stage-muted: #b6d4d8;
+  --stage-border: rgba(247, 249, 248, 0.18);
 
-  /* Tone colors — warm, legible, gentle on the eyes */
-  --tone-1: #c84b3e; /* 1st tone: cinnabar red */
-  --tone-2: #4a8b5c; /* 2nd tone: bamboo green */
-  --tone-3: #3b6ea5; /* 3rd tone: indigo ink */
-  --tone-4: #8c4d94; /* 4th tone: plum */
-  --tone-0: #8f8479; /* neutral tone */
+  /* Traditional potter's vermilion seal (sparingly: logo stamp, today bar, tone 1) */
+  --seal: #c94a38;
+  --seal-soft: rgba(201, 74, 56, 0.1);
 
-  --shadow-card: 0 4px 20px rgba(44, 38, 35, 0.05), 0 1px 3px rgba(44, 38, 35, 0.04);
-  --shadow-float: 0 12px 32px rgba(44, 38, 35, 0.1);
+  --sage: #1d7a58;
+  --sage-soft: rgba(29, 122, 88, 0.1);
+
+  --amber: #b06b1c;
+  --amber-soft: rgba(176, 107, 28, 0.11);
+
+  --border-subtle: rgba(6, 82, 92, 0.13);
+  --border-strong: rgba(6, 82, 92, 0.28);
+
+  /* 4 Mandarin tone colors — porcelain & glaze palette (zero violet) */
+  --tone-1: #c44332;
+  --tone-2: #1d7a58;
+  --tone-3: #1f5f99;
+  --tone-4: #b06b1c;
+  --tone-5: #5c848b;
+
+  /* Crisp ceramic radii */
+  --r-lg: 16px;
+  --r-md: 12px;
+  --r-sm: 6px;
+  --r-btn: 9px;
+
+  /* Quiet elevation only on fine-pointer hover */
+  --shadow-hover: 0 12px 28px -14px rgba(6, 82, 92, 0.18);
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Onest", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-hanzi-serif: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-hanzi: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
 }
 
 [data-theme="dark"] {
-  --bg-page: #191715;
-  --bg-surface: #23201d;
-  --bg-soft: #2c2824;
-  --bg-muted: #37312c;
-  --border-subtle: #35302b;
-  --border-strong: #49423b;
+  --bg-page: #08171a;
+  --bg-surface: #0e2226;
+  --bg-soft: #152e34;
+  --bg-muted: #1c3a41;
 
-  --text-primary: #f4eee6;
-  --text-secondary: #bcb1a5;
-  --text-muted: #8a7f74;
+  --text-primary: #eaf3f1;
+  --text-secondary: #9ec1c6;
+  --text-muted: #699198;
 
-  --accent: #df7460;
-  --accent-hover: #ea8673;
-  --accent-soft: rgba(223, 116, 96, 0.16);
+  --accent: #4ec4b9;
+  --accent-hover: #6ad4ca;
+  --accent-soft: rgba(78, 196, 185, 0.12);
 
-  --sage: #7eb07c;
-  --sage-soft: rgba(126, 176, 124, 0.16);
-  --amber: #e2a458;
-  --amber-soft: rgba(226, 164, 88, 0.16);
+  --stage-bg: #113138;
+  --stage-surface: #184049;
+  --stage-fg: #f3f9f8;
+  --stage-muted: #a6cdd2;
+  --stage-border: rgba(234, 243, 241, 0.14);
 
-  --tone-1: #ee7c70;
-  --tone-2: #7ec490;
-  --tone-3: #7cb0e8;
-  --tone-4: #c68ed0;
-  --tone-0: #9f9489;
+  --seal: #e26d5a;
+  --seal-soft: rgba(226, 109, 90, 0.15);
 
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25);
-  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --sage: #58b88d;
+  --sage-soft: rgba(88, 184, 141, 0.14);
+
+  --amber: #dba04b;
+  --amber-soft: rgba(219, 160, 75, 0.14);
+
+  --border-subtle: rgba(234, 243, 241, 0.1);
+  --border-strong: rgba(234, 243, 241, 0.22);
+
+  --tone-1: #ea7866;
+  --tone-2: #58b88d;
+  --tone-3: #6bb2e8;
+  --tone-4: #dba04b;
+  --tone-5: #789ea5;
+
+  --shadow-hover: 0 14px 32px -12px rgba(0, 0, 0, 0.55);
 }
 
-@layer base {
-  html,
-  body {
-    background-color: var(--bg-page);
-    color: var(--text-primary);
-    font-family:
-      -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
-  }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .font-hanzi {
-  font-family:
-    'PingFang SC', 'Hiragino Sans GB', 'Songti SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-hanzi);
 }
 
 .font-hanzi-serif {
-  font-family:
-    'Songti SC', 'STSong', 'Noto Serif SC', 'PingFang SC', serif;
+  font-family: var(--font-hanzi-serif);
+  font-weight: 500;
 }
 
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Porcelain surface */
+.surface,
 .cozy-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-card);
-  border-radius: 1.25rem;
+  border-radius: var(--r-lg);
 }
 
+[data-theme="dark"] .surface,
+[data-theme="dark"] .cozy-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Inverted deep celadon-jade focal stage */
+.celadon-stage {
+  background-color: var(--stage-bg);
+  color: var(--stage-fg);
+  border: 1px solid var(--stage-border);
+  border-radius: var(--r-lg);
+}
+
+/* Interactive studio card (subtle porcelain lift on fine pointer) */
+.studio-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  transition:
+    border-color 0.2s var(--ease),
+    transform 0.22s var(--ease),
+    box-shadow 0.22s var(--ease);
+}
+
+.studio-card .studio-arrow {
+  color: var(--text-muted);
+  transition: transform 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .studio-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+  .studio-card:hover .studio-arrow {
+    transform: translateX(3px);
+    color: var(--accent);
+  }
+}
+
+.studio-card:active {
+  transform: scale(0.99);
+}
+
+/* Ruled editorial list */
+.ruled-list {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ruled-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.95rem 0.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.ruled-row .row-arrow {
+  color: var(--text-muted);
+  transition: transform 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ruled-row:hover {
+    background-color: var(--accent-soft);
+  }
+  .ruled-row:hover .row-arrow {
+    transform: translateX(3px);
+    color: var(--accent);
+  }
+  .ruled-row:hover .row-title {
+    color: var(--accent);
+  }
+}
+
+/* Buttons */
 .cozy-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.9rem;
-  font-weight: 600;
-  transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+  gap: 0.45rem;
+  border-radius: var(--r-btn);
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    color 0.16s var(--ease),
+    transform 0.16s var(--ease);
+  user-select: none;
 }
 
-.cozy-btn:active {
-  transform: scale(0.97);
+.cozy-btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .cozy-btn-primary {
   background-color: var(--accent);
-  color: #fffdf9;
+  color: #f7f9f8;
+  border: 1px solid transparent;
 }
 
-.cozy-btn-primary:hover {
-  background-color: var(--accent-hover);
+[data-theme="dark"] .cozy-btn-primary {
+  color: #062124;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cozy-btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+}
+
+/* Inverted button for use inside .celadon-stage */
+.cozy-btn-porcelain {
+  background-color: #f7f9f8;
+  color: #06525c;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cozy-btn-porcelain:hover:not(:disabled) {
+    background-color: #ffffff;
+    transform: translateY(-1px);
+  }
+}
+
+.cozy-btn-stage-ghost {
+  background-color: rgba(247, 249, 248, 0.1);
+  color: #f7f9f8;
+  border: 1px solid rgba(247, 249, 248, 0.24);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cozy-btn-stage-ghost:hover:not(:disabled) {
+    background-color: rgba(247, 249, 248, 0.18);
+    border-color: rgba(247, 249, 248, 0.42);
+  }
 }
 
 .cozy-btn-soft {
-  background-color: var(--bg-soft);
+  background-color: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
 }
 
-.cozy-btn-soft:hover {
-  background-color: var(--bg-muted);
+@media (hover: hover) and (pointer: fine) {
+  .cozy-btn-soft:hover:not(:disabled) {
+    background-color: var(--bg-soft);
+    border-color: var(--border-strong);
+  }
 }
 
-.tone-1 {
-  color: var(--tone-1);
-}
-.tone-2 {
-  color: var(--tone-2);
-}
-.tone-3 {
-  color: var(--tone-3);
-}
-.tone-4 {
-  color: var(--tone-4);
-}
-.tone-0 {
-  color: var(--tone-0);
+.cozy-btn-ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
 }
 
-/* Safe area padding for iPhone PWA */
-.safe-bottom {
-  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+@media (hover: hover) and (pointer: fine) {
+  .cozy-btn-ghost:hover:not(:disabled) {
+    background-color: var(--bg-soft);
+    color: var(--text-primary);
+  }
 }
 
-.safe-top {
-  padding-top: max(0.75rem, env(safe-area-inset-top));
+/* Editorial underline tabs */
+.editorial-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-/* Writing grid background (Tian Zi Ge — 田字格) */
+.editorial-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.editorial-tab {
+  position: relative;
+  padding: 0.65rem 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: color 0.16s var(--ease);
+}
+
+.editorial-tab:hover {
+  color: var(--text-primary);
+}
+
+.editorial-tab.is-active {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.editorial-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--accent);
+}
+
+/* Filter chips */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition:
+    border-color 0.16s var(--ease),
+    background-color 0.16s var(--ease),
+    color 0.16s var(--ease);
+}
+
+.chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.chip.is-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #f7f9f8;
+}
+
+[data-theme="dark"] .chip.is-active {
+  color: #062124;
+  font-weight: 600;
+}
+
+/* Vermilion potter's seal mark (used only for the brand stamp 慢) */
+.seal-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background-color: var(--seal);
+  color: #fffdf9;
+  font-family: var(--font-hanzi-serif);
+  line-height: 1;
+  user-select: none;
+}
+
+/* Subtle Tian Zi Ge writing grid in celadon-porcelain ink */
 .tian-zi-ge {
   background-color: var(--bg-surface);
   background-image:
-    linear-gradient(to right, transparent 49.6%, var(--border-subtle) 49.6%, var(--border-subtle) 50.4%, transparent 50.4%),
-    linear-gradient(to bottom, transparent 49.6%, var(--border-subtle) 49.6%, var(--border-subtle) 50.4%, transparent 50.4%),
-    linear-gradient(45deg, transparent 49.7%, var(--border-subtle) 49.7%, var(--border-subtle) 50.3%, transparent 50.3%),
-    linear-gradient(-45deg, transparent 49.7%, var(--border-subtle) 49.7%, var(--border-subtle) 50.3%, transparent 50.3%);
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(6, 82, 92, 0.13) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(6, 82, 92, 0.13) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(6, 82, 92, 0.08) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(6, 82, 92, 0.08) 50%, transparent calc(50% + 0.5px));
+}
+
+[data-theme="dark"] .tian-zi-ge {
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(234, 243, 241, 0.1) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(234, 243, 241, 0.1) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(234, 243, 241, 0.06) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(234, 243, 241, 0.06) 50%, transparent calc(50% + 0.5px));
+}
+
+/* Tone color classes */
+.tone-1 { color: var(--tone-1); }
+.tone-2 { color: var(--tone-2); }
+.tone-3 { color: var(--tone-3); }
+.tone-4 { color: var(--tone-4); }
+.tone-5 { color: var(--tone-5); }
+
+/* Safe-area spacing for iPhone */
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Focus visibility */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Hide scrollbars cleanly */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Quiet view transition */
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: viewFadeIn 0.24s var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none;
+  }
+  .cozy-btn,
+  .studio-card,
+  .ruled-row,
+  .ruled-row .row-arrow,
+  .studio-card .studio-arrow {
+    transition: none;
+  }
 }

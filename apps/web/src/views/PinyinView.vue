@@ -137,29 +137,21 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- Tab switcher -->
-    <div class="flex items-center gap-1.5 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit">
+  <div class="space-y-6">
+    <!-- Editorial Underline Tabs -->
+    <div class="editorial-tabs">
       <button
         type="button"
-        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-        :class="
-          activeTab === 'chart'
-            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-            : 'text-[var(--text-secondary)]'
-        "
+        class="editorial-tab"
+        :class="activeTab === 'chart' ? 'is-active' : ''"
         @click="activeTab = 'chart'"
       >
         Таблица и 4 тона
       </button>
       <button
         type="button"
-        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-        :class="
-          activeTab === 'quiz'
-            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-            : 'text-[var(--text-secondary)]'
-        "
+        class="editorial-tab"
+        :class="activeTab === 'quiz' ? 'is-active' : ''"
         @click="activeTab = 'quiz'"
       >
         Тренажёр на слух
@@ -173,44 +165,46 @@ onMounted(() => {
         <div
           v-for="t in TONE_INFO"
           :key="t.num"
-          class="cozy-card p-3.5 space-y-1.5"
+          class="surface p-4 space-y-1.5"
         >
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold" :class="`tone-${t.num}`">{{ t.name }}</span>
+            <span class="text-[14px] font-semibold" :class="`tone-${t.num}`">{{ t.name }}</span>
             <svg viewBox="0 0 64 44" class="w-11 h-7" :class="`tone-${t.num}`">
               <path
                 :d="t.path"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="4"
+                stroke-width="3.5"
                 stroke-linecap="round"
               />
             </svg>
           </div>
-          <p class="text-[11px] text-[var(--text-secondary)] leading-snug">{{ t.desc }}</p>
+          <p class="text-[13px] text-[var(--text-secondary)] leading-snug">{{ t.desc }}</p>
         </div>
       </section>
 
-      <!-- Active syllable 4-tone player -->
-      <section class="cozy-card p-5 space-y-3 border-[var(--accent)]/40">
+      <!-- Active syllable 4-tone player (Inverted Deep-Jade Celadon Stage) -->
+      <section class="celadon-stage p-6 sm:p-7 space-y-5">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <span class="text-xs uppercase tracking-wider text-[var(--text-muted)]">Выбранный слог</span>
-            <h2 class="text-xl font-bold">{{ selectedSyllable.base }}</h2>
+          <div class="flex items-baseline gap-3">
+            <span class="text-[13px] text-[var(--stage-muted)]">Выбранный слог</span>
+            <h2 class="font-display font-semibold text-[32px] leading-none text-[var(--stage-fg)]">
+              {{ selectedSyllable.base }}
+            </h2>
           </div>
-          <p class="text-xs text-[var(--text-secondary)]">{{ selectedSyllable.hint }}</p>
+          <p class="text-[14px] text-[var(--stage-muted)]">{{ selectedSyllable.hint }}</p>
         </div>
 
-        <div class="grid grid-cols-4 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <button
             v-for="(toneLabel, idx) in selectedSyllable.tones"
             :key="idx"
             type="button"
-            class="cozy-btn cozy-btn-soft flex-col py-3 px-2 rounded-2xl"
+            class="cozy-btn cozy-btn-porcelain flex-col py-4 px-2 rounded-[var(--r-md)]"
             @click="speak(selectedSyllable.chars[idx]!, 'normal')"
           >
-            <span class="text-lg sm:text-xl font-bold" :class="`tone-${idx + 1}`">{{ toneLabel }}</span>
-            <span class="font-hanzi text-sm text-[var(--text-muted)]">{{ selectedSyllable.chars[idx] }}</span>
+            <span class="text-[22px] font-semibold" :class="`tone-${idx + 1}`">{{ toneLabel }}</span>
+            <span class="font-hanzi-serif text-[17px] text-[#2d666f]">{{ selectedSyllable.chars[idx] }}</span>
           </button>
         </div>
       </section>
@@ -219,31 +213,33 @@ onMounted(() => {
       <section
         v-for="group in BEGINNER_PINYIN_GROUPS"
         :key="group.title"
-        class="cozy-card p-5 space-y-3"
+        class="pt-2 space-y-3"
       >
         <div>
-          <h3 class="text-sm font-bold">{{ group.title }}</h3>
-          <p class="text-xs text-[var(--text-secondary)]">{{ group.subtitle }}</p>
+          <h3 class="text-[16px] font-semibold text-[var(--text-primary)]">{{ group.title }}</h3>
+          <p class="text-[14px] text-[var(--text-secondary)]">{{ group.subtitle }}</p>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <button
             v-for="item in group.items"
             :key="item.base"
             type="button"
-            class="p-3 rounded-xl border text-left transition cursor-pointer"
+            class="p-3.5 rounded-[var(--r-md)] border text-left transition-colors cursor-pointer"
             :class="
               selectedSyllable.base === item.base
-                ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-                : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                ? 'bg-[var(--bg-surface)] border-[var(--accent)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             "
             @click="selectSyllable(item)"
           >
             <div class="flex items-center justify-between">
-              <span class="font-bold text-base">{{ item.base }}</span>
-              <Volume2 class="w-3.5 h-3.5 text-[var(--text-muted)]" />
+              <span class="font-semibold text-[16px]" :class="selectedSyllable.base === item.base ? 'text-[var(--accent)]' : ''">
+                {{ item.base }}
+              </span>
+              <Volume2 class="w-3.5 h-3.5 text-[var(--text-muted)]" :stroke-width="1.65" />
             </div>
-            <p class="text-[11px] text-[var(--text-secondary)] mt-1 line-clamp-2">
+            <p class="text-[13px] text-[var(--text-secondary)] mt-1 line-clamp-2 leading-snug">
               {{ item.hint }}
             </p>
           </button>
@@ -253,27 +249,19 @@ onMounted(() => {
 
     <!-- TAB 2: Tone Listening Quiz -->
     <template v-else>
-      <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit">
+      <div class="chip-row">
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-          :class="
-            quizMode === 'single'
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
+          class="chip"
+          :class="quizMode === 'single' ? 'is-active' : ''"
           @click="quizMode = 'single'"
         >
           1 слог
         </button>
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-          :class="
-            quizMode === 'pair'
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
+          class="chip"
+          :class="quizMode === 'pair' ? 'is-active' : ''"
           @click="quizMode = 'pair'"
         >
           Пары тонов (2 слога)
@@ -281,34 +269,34 @@ onMounted(() => {
       </div>
 
       <!-- SINGLE SYLLABLE QUIZ -->
-      <section v-if="quizMode === 'single'" class="cozy-card p-6 sm:p-8 text-center space-y-6">
-        <div class="flex items-center justify-between text-xs text-[var(--text-muted)]">
-          <span>Серия: <strong class="text-[var(--text-primary)]">{{ quizStreak }}</strong></span>
-          <span v-if="quizTotal > 0">
+      <section v-if="quizMode === 'single'" class="surface p-6 sm:p-8 text-center space-y-6">
+        <div class="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
+          <span>Серия: <strong class="font-mono-num text-[var(--text-primary)]">{{ quizStreak }}</strong></span>
+          <span v-if="quizTotal > 0" class="font-mono-num">
             Верно: {{ quizCorrect }} / {{ quizTotal }} ({{ Math.round((quizCorrect / quizTotal) * 100) }}%)
           </span>
         </div>
 
         <div class="space-y-4 py-2">
-          <div class="w-20 h-20 mx-auto rounded-3xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
-            <span v-if="pickedTone !== null" class="font-hanzi text-4xl font-medium">
+          <div class="w-20 h-20 mx-auto rounded-[var(--r-lg)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center">
+            <span v-if="pickedTone !== null" class="font-hanzi-serif text-[44px] leading-none">
               {{ currentQuiz.char }}
             </span>
-            <AudioLines v-else class="w-9 h-9" />
+            <AudioLines v-else class="w-8 h-8 text-[var(--accent)]" :stroke-width="1.65" />
           </div>
 
           <div v-if="pickedTone !== null" class="space-y-1">
-            <div class="text-2xl font-bold" :class="`tone-${currentQuiz.tone}`">
+            <div class="text-[24px] font-semibold" :class="`tone-${currentQuiz.tone}`">
               {{ currentQuiz.pinyin }}
             </div>
-            <p class="text-sm text-[var(--text-secondary)]">
+            <p class="text-[15px] text-[var(--text-secondary)]">
               {{ currentQuiz.char }} — {{ currentQuiz.meaning }} ({{ currentQuiz.tone }}-й тон)
             </p>
           </div>
           <div v-else>
-            <p class="text-base font-bold">Какой тон ты слышишь?</p>
-            <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-              Слог: <strong>{{ currentQuiz.base }}</strong> — послушай и выбери контур
+            <p class="text-[17px] font-semibold">Какой тон ты слышишь?</p>
+            <p class="text-[14px] text-[var(--text-secondary)] mt-1">
+              Слог <strong class="text-[var(--text-primary)]">{{ currentQuiz.base }}</strong> — послушай и выбери контур
             </p>
           </div>
 
@@ -325,15 +313,15 @@ onMounted(() => {
             :key="t.num"
             type="button"
             :disabled="pickedTone !== null"
-            class="cozy-btn flex-col py-4 px-3 rounded-2xl border-2 transition"
+            class="cozy-btn flex-col py-4 px-3 rounded-[var(--r-md)] border transition-colors"
             :class="
               pickedTone === null
-                ? 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--accent)]'
+                ? 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                 : t.num === currentQuiz.tone
                   ? 'bg-[var(--sage-soft)] border-[var(--sage)]'
                   : pickedTone === t.num
                     ? 'bg-[var(--accent-soft)] border-[var(--tone-1)]'
-                    : 'bg-[var(--bg-page)] border-[var(--border-subtle)] opacity-50'
+                    : 'bg-[var(--bg-page)] border-[var(--border-subtle)] opacity-45'
             "
             @click="guessTone(t.num)"
           >
@@ -342,66 +330,66 @@ onMounted(() => {
                 :d="t.path"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="4.5"
+                stroke-width="3.75"
                 stroke-linecap="round"
               />
             </svg>
-            <span class="text-sm font-bold flex items-center gap-1" :class="`tone-${t.num}`">
-              <Check v-if="pickedTone !== null && t.num === currentQuiz.tone" class="w-3.5 h-3.5" />
-              <X v-else-if="pickedTone === t.num && t.num !== currentQuiz.tone" class="w-3.5 h-3.5" />
+            <span class="text-[14px] font-semibold flex items-center gap-1" :class="`tone-${t.num}`">
+              <Check v-if="pickedTone !== null && t.num === currentQuiz.tone" class="w-3.5 h-3.5" :stroke-width="2" />
+              <X v-else-if="pickedTone === t.num && t.num !== currentQuiz.tone" class="w-3.5 h-3.5" :stroke-width="2" />
               {{ t.name }}
             </span>
           </button>
         </div>
 
-        <div v-if="pickedTone !== null" class="pt-2">
+        <div v-if="pickedTone !== null" class="pt-1">
           <button
             type="button"
-            class="cozy-btn cozy-btn-primary px-6 py-3 text-sm"
+            class="cozy-btn cozy-btn-primary h-11 px-6 text-[14px]"
             @click="nextQuiz"
           >
-            <RotateCw class="w-4 h-4" />
+            <RotateCw class="w-4 h-4" :stroke-width="1.65" />
             Следующий звук
           </button>
         </div>
       </section>
 
       <!-- TWO-SYLLABLE TONE PAIR QUIZ -->
-      <section v-else class="cozy-card p-6 sm:p-8 text-center space-y-6">
-        <div class="flex items-center justify-between text-xs text-[var(--text-muted)]">
-          <span>Серия: <strong class="text-[var(--text-primary)]">{{ quizStreak }}</strong></span>
-          <span v-if="quizTotal > 0">
+      <section v-else class="surface p-6 sm:p-8 text-center space-y-6">
+        <div class="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
+          <span>Серия: <strong class="font-mono-num text-[var(--text-primary)]">{{ quizStreak }}</strong></span>
+          <span v-if="quizTotal > 0" class="font-mono-num">
             Верно: {{ quizCorrect }} / {{ quizTotal }} ({{ Math.round((quizCorrect / quizTotal) * 100) }}%)
           </span>
         </div>
 
         <div class="space-y-4 py-1">
-          <div class="w-24 h-20 mx-auto rounded-3xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
-            <span v-if="pairEvaluated" class="font-hanzi text-4xl font-medium">
+          <div class="w-28 h-20 mx-auto rounded-[var(--r-lg)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center">
+            <span v-if="pairEvaluated" class="font-hanzi-serif text-[40px] leading-none">
               {{ currentPair.word }}
             </span>
-            <AudioLines v-else class="w-9 h-9" />
+            <AudioLines v-else class="w-8 h-8 text-[var(--accent)]" :stroke-width="1.65" />
           </div>
 
           <div v-if="pairEvaluated" class="space-y-1.5">
-            <div class="text-2xl font-bold">
+            <div class="text-[24px] font-semibold">
               <ToneText :pinyin="currentPair.pinyin" />
             </div>
-            <p class="text-sm text-[var(--text-secondary)]">
+            <p class="text-[15px] text-[var(--text-secondary)]">
               {{ currentPair.word }} — {{ currentPair.meaning }}
               ({{ currentPair.tones[0] }}-й + {{ currentPair.tones[1] }}-й тон)
             </p>
             <p
               v-if="currentPair.sandhiNote"
-              class="text-xs rounded-xl bg-[var(--amber-soft)] text-[var(--amber)] px-3.5 py-2 max-w-md mx-auto"
+              class="text-[13px] text-left border-l-2 border-[var(--amber)] pl-3 py-1 text-[var(--text-secondary)] max-w-md mx-auto mt-2"
             >
               {{ currentPair.sandhiNote }}
             </p>
           </div>
           <div v-else>
-            <p class="text-base font-bold">Угадай оба тона в слове</p>
-            <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-              Слоги: <strong>{{ currentPair.base }}</strong> — выбери 1-й и 2-й тон
+            <p class="text-[17px] font-semibold">Угадай оба тона в слове</p>
+            <p class="text-[14px] text-[var(--text-secondary)] mt-1">
+              Слоги <strong class="text-[var(--text-primary)]">{{ currentPair.base }}</strong> — выбери 1-й и 2-й тон
             </p>
           </div>
 
@@ -412,15 +400,15 @@ onMounted(() => {
         </div>
 
         <!-- Two-slot Tone Selectors -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left pt-2 border-t border-[var(--border-subtle)]">
           <div
             v-for="slot in ([0, 1] as const)"
             :key="slot"
-            class="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] p-3.5 space-y-2.5"
+            class="space-y-2.5 pt-2"
           >
-            <p class="text-xs font-bold text-center text-[var(--text-secondary)]">
+            <p class="text-[13px] font-medium text-center text-[var(--text-secondary)]">
               {{ slot === 0 ? '1-й слог' : '2-й слог' }}
-              <span class="text-[var(--text-primary)]">({{ currentPair.base.split(' ')[slot] }})</span>
+              <span class="text-[var(--text-primary)] font-semibold">({{ currentPair.base.split(' ')[slot] }})</span>
             </p>
 
             <div class="grid grid-cols-4 gap-1.5">
@@ -429,17 +417,17 @@ onMounted(() => {
                 :key="t.num"
                 type="button"
                 :disabled="pairEvaluated"
-                class="cozy-btn flex-col py-2.5 px-1 rounded-xl border-2 transition"
+                class="cozy-btn flex-col py-2.5 px-1 rounded-[var(--r-btn)] border transition-colors"
                 :class="
                   !pairEvaluated
                     ? pickedPair[slot] === t.num
-                      ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                      ? 'bg-[var(--bg-soft)] border-[var(--accent)]'
+                      : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                     : t.num === currentPair.tones[slot] || t.num === currentPair.spokenTones?.[slot]
                       ? 'bg-[var(--sage-soft)] border-[var(--sage)]'
                       : pickedPair[slot] === t.num
                         ? 'bg-[var(--accent-soft)] border-[var(--tone-1)]'
-                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] opacity-45'
+                        : 'bg-[var(--bg-page)] border-[var(--border-subtle)] opacity-40'
                 "
                 @click="selectPairTone(slot, t.num)"
               >
@@ -448,11 +436,11 @@ onMounted(() => {
                     :d="t.path"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="4.5"
+                    stroke-width="3.75"
                     stroke-linecap="round"
                   />
                 </svg>
-                <span class="text-xs font-bold" :class="`tone-${t.num}`">{{ t.num }}</span>
+                <span class="font-mono-num text-[13px] font-semibold" :class="`tone-${t.num}`">{{ t.num }}</span>
               </button>
             </div>
           </div>
@@ -460,17 +448,17 @@ onMounted(() => {
 
         <div v-if="pairEvaluated" class="space-y-3 pt-1">
           <p
-            class="text-sm font-bold"
+            class="text-[15px] font-medium"
             :class="pairCorrect ? 'text-[var(--sage)]' : 'text-[var(--tone-1)]'"
           >
-            {{ pairCorrect ? 'Точно в цель!' : 'Почти! Послушай пару ещё раз на 0.7×' }}
+            {{ pairCorrect ? 'Точно в цель!' : 'Почти — послушай пару ещё раз на 0.7×' }}
           </p>
           <button
             type="button"
-            class="cozy-btn cozy-btn-primary px-6 py-3 text-sm"
+            class="cozy-btn cozy-btn-primary h-11 px-6 text-[14px]"
             @click="nextPair"
           >
-            <RotateCw class="w-4 h-4" />
+            <RotateCw class="w-4 h-4" :stroke-width="1.65" />
             Следующая пара
           </button>
         </div>

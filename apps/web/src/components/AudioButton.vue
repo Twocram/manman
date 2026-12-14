@@ -27,14 +27,20 @@ function handlePlay(e: Event) {
   <button
     type="button"
     class="cozy-btn cozy-btn-soft"
-    :class="compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-sm'"
+    :class="compact ? 'px-2.5 py-1.5 text-[13px]' : 'px-3.5 py-2 text-[14px]'"
     :title="rate === 'slow' ? 'Медленно (0.7×)' : 'Озвучить'"
+    :aria-label="label || (rate === 'slow' ? 'Озвучить медленно' : 'Озвучить')"
     @click="handlePlay"
   >
-    <Snail v-if="rate === 'slow'" :class="compact ? 'w-3.5 h-3.5' : 'w-4 h-4'" />
+    <Snail
+      v-if="rate === 'slow'"
+      :class="compact ? 'w-3.5 h-3.5' : 'w-4 h-4'"
+      :stroke-width="1.65"
+    />
     <Volume2
       v-else
-      :class="[compact ? 'w-3.5 h-3.5' : 'w-4 h-4', isSpeaking ? 'animate-pulse text-[var(--accent)]' : '']"
+      :class="[compact ? 'w-3.5 h-3.5' : 'w-4 h-4', isSpeaking ? 'text-[var(--accent)]' : '']"
+      :stroke-width="1.65"
     />
     <span v-if="label">{{ label }}</span>
   </button>

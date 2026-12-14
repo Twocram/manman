@@ -35,7 +35,7 @@ export const useAppStore = defineStore('app', () => {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#191715' : '#FAF6F0');
+      meta.setAttribute('content', theme === 'dark' ? '#08171A' : '#F7F9F8');
     }
   }
 

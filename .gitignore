@@ -7,3 +7,6 @@ data/*.db-shm
 data/audio/*.mp3
 .DS_Store
 *.log
+.taste-skill/
+.agents/
+skills-lock.json

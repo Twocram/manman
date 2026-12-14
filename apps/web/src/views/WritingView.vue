@@ -22,7 +22,7 @@ const mode = ref<WritingMode>('trace');
 const loading = ref(true);
 
 const lastFeedback = ref<{ accuracy: number; mastery: number } | null>(null);
-const canvasSize = computed(() => (typeof window !== 'undefined' && window.innerWidth < 400 ? 250 : 280));
+const canvasSize = computed(() => (typeof window !== 'undefined' && window.innerWidth < 400 ? 250 : 284));
 
 const currentWord = computed(() => words.value[wordIndex.value] ?? null);
 const chars = computed(() =>
@@ -125,45 +125,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- HSK level pills -->
-    <div class="flex items-center gap-1.5 overflow-x-auto">
-      <button
-        v-for="lvl in [
-          { id: '1', label: 'HSK 1' },
-          { id: '2', label: 'HSK 2' },
-          { id: '3', label: 'HSK 3' },
-          { id: 'custom', label: 'Мои слова' },
-          { id: 'all', label: 'Все' },
-        ]"
-        :key="lvl.id"
-        type="button"
-        class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer"
-        :class="
-          selectedHsk === lvl.id
-            ? 'bg-[var(--text-primary)] text-[var(--bg-page)] border-[var(--text-primary)]'
-            : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-        "
-        @click="selectHsk(lvl.id)"
-      >
-        {{ lvl.label }}
-      </button>
-    </div>
-
-    <!-- Controls bar -->
-    <div class="flex flex-wrap items-center justify-between gap-2.5">
-      <select
-        v-model="selectedLesson"
-        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:outline-none focus:border-[var(--accent)] max-w-full"
-        @change="loadWords()"
-      >
-        <option value="all">Все уроки уровня</option>
-        <option v-for="l in lessons" :key="l.slug" :value="l.slug">
-          {{ l.title }}
-        </option>
-      </select>
-
-      <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
+  <div class="space-y-6">
+    <!-- Mode Underline Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)]">
+      <div class="flex items-center gap-6">
         <button
           v-for="m in [
             { id: 'trace', label: 'Обводка' },
@@ -172,12 +137,8 @@ onMounted(async () => {
           ] as const"
           :key="m.id"
           type="button"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-          :class="
-            mode === m.id
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
+          class="editorial-tab"
+          :class="mode === m.id ? 'is-active' : ''"
           @click="
             () => {
               mode = m.id;
@@ -190,115 +151,162 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-if="loading" class="cozy-card p-10 text-center text-sm text-[var(--text-secondary)]">
-      Готовлю прописи...
-    </div>
-
-    <div v-else-if="currentWord && currentChar" class="cozy-card p-5 sm:p-6 space-y-5">
-      <!-- Word header -->
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <p class="text-xs text-[var(--text-muted)]">
-            Слово {{ wordIndex + 1 }} из {{ words.length }}
-            <span v-if="currentWord.writing_mastery > 0">
-              · освоение {{ currentWord.writing_mastery }}%
-            </span>
-          </p>
-          <div class="flex items-baseline gap-2.5 mt-0.5">
-            <span class="text-xl font-bold">
-              <ToneText :pinyin="currentWord.pinyin" />
-            </span>
-            <span class="text-sm text-[var(--text-secondary)]">{{ currentWord.translation }}</span>
-          </div>
-          <p v-if="currentWord.radicals" class="text-xs text-[var(--text-muted)] mt-1">
-            {{ currentWord.radicals }}
-          </p>
-        </div>
-
-        <AudioButton :text="currentWord.hanzi" compact />
-      </div>
-
-      <!-- Multi-character selector -->
-      <div v-if="chars.length > 1" class="flex items-center justify-center gap-2">
+    <!-- Level chips + Lesson dropdown -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="chip-row">
         <button
-          v-for="(ch, idx) in chars"
-          :key="idx"
+          v-for="lvl in [
+            { id: '1', label: 'HSK 1' },
+            { id: '2', label: 'HSK 2' },
+            { id: '3', label: 'HSK 3' },
+            { id: 'custom', label: 'Мои слова' },
+            { id: 'all', label: 'Все' },
+          ]"
+          :key="lvl.id"
           type="button"
-          class="w-11 h-11 rounded-xl font-hanzi text-2xl border transition cursor-pointer"
-          :class="
-            charIndex === idx
-              ? 'bg-[var(--accent)] text-[#fffdf9] border-[var(--accent)] shadow-sm'
-              : 'bg-[var(--bg-soft)] border-[var(--border-subtle)] text-[var(--text-primary)]'
-          "
-          @click="
-            () => {
-              charIndex = idx;
-              lastFeedback = null;
-            }
-          "
+          class="chip"
+          :class="selectedHsk === lvl.id ? 'is-active' : ''"
+          @click="selectHsk(lvl.id)"
         >
-          {{ mode === 'quiz' && charIndex === idx ? '?' : ch }}
+          {{ lvl.label }}
         </button>
       </div>
 
-      <!-- Hanzi Writer Canvas -->
-      <div class="flex justify-center">
+      <select
+        v-model="selectedLesson"
+        aria-label="Урок для прописей"
+        class="h-9 px-3 rounded-[var(--r-sm)] text-[14px] bg-[var(--bg-surface)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)] max-w-full"
+        @change="loadWords()"
+      >
+        <option value="all">Все уроки уровня</option>
+        <option v-for="l in lessons" :key="l.slug" :value="l.slug">
+          {{ l.title }}
+        </option>
+      </select>
+    </div>
+
+    <div v-if="loading" class="surface p-12 text-center text-[15px] text-[var(--text-secondary)]">
+      Готовлю прописи...
+    </div>
+
+    <article
+      v-else-if="currentWord && currentChar"
+      class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+    >
+      <!-- Left: Porcelain Calligraphy Board (7 cols) -->
+      <div class="lg:col-span-7 surface p-6 sm:p-9 flex flex-col items-center justify-center gap-6">
+        <div v-if="chars.length > 1" class="flex items-center justify-center gap-2">
+          <button
+            v-for="(ch, idx) in chars"
+            :key="idx"
+            type="button"
+            class="w-11 h-11 rounded-[var(--r-btn)] font-hanzi-serif text-2xl border transition-colors cursor-pointer"
+            :class="
+              charIndex === idx
+                ? 'bg-[var(--accent)] text-[#f7f9f8] border-[var(--accent)]'
+                : 'bg-[var(--bg-page)] border-[var(--border-strong)] text-[var(--text-primary)]'
+            "
+            @click="
+              () => {
+                charIndex = idx;
+                lastFeedback = null;
+              }
+            "
+          >
+            {{ mode === 'quiz' && charIndex === idx ? '?' : ch }}
+          </button>
+        </div>
+
         <HanziCanvas
           :character="currentChar"
           :mode="mode"
           :size="canvasSize"
           @complete="handleComplete"
         />
-      </div>
 
-      <!-- Completion banner -->
-      <div
-        v-if="lastFeedback"
-        class="rounded-2xl bg-[var(--sage-soft)] text-[var(--sage)] p-3.5 flex items-center justify-between gap-3"
-      >
-        <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
-          <CheckCircle2 class="w-4 h-4 shrink-0" />
-          <span>Точность {{ lastFeedback.accuracy }}% · прогресс сохранён</span>
+        <!-- Completion bar -->
+        <div
+          v-if="lastFeedback"
+          class="w-full max-w-sm border-l-2 border-[var(--sage)] pl-4 py-1 flex items-center justify-between gap-3"
+        >
+          <div class="flex items-center gap-2 text-[14px] font-medium text-[var(--sage)]">
+            <CheckCircle2 class="w-4 h-4 shrink-0" :stroke-width="1.75" />
+            <span>Точность {{ lastFeedback.accuracy }}% · сохранено</span>
+          </div>
+          <button
+            type="button"
+            class="cozy-btn cozy-btn-primary h-9 px-4 text-[13px] shrink-0"
+            @click="nextTarget"
+          >
+            Дальше
+            <ArrowRight class="w-3.5 h-3.5" />
+          </button>
         </div>
-        <button
-          type="button"
-          class="cozy-btn cozy-btn-primary px-3.5 py-1.5 text-xs shrink-0"
-          @click="nextTarget"
-        >
-          Дальше
-          <ArrowRight class="w-3.5 h-3.5" />
-        </button>
       </div>
 
-      <!-- Mnemonic hint -->
-      <p
-        v-if="currentWord.mnemonic"
-        class="text-xs text-center text-[var(--text-secondary)] bg-[var(--bg-soft)] rounded-xl p-3"
-      >
-        {{ currentWord.mnemonic }}
-      </p>
+      <!-- Right: Word Metadata, Notes & Navigation (5 cols) -->
+      <div class="lg:col-span-5 surface p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div class="space-y-5">
+          <div class="flex items-start justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
+            <div>
+              <p class="font-mono-num text-[13px] text-[var(--text-muted)]">
+                {{ wordIndex + 1 }} / {{ words.length }}
+                <span v-if="currentWord.writing_mastery > 0">
+                  · освоено {{ currentWord.writing_mastery }}%
+                </span>
+              </p>
+              <div class="text-[26px] font-semibold mt-1">
+                <ToneText :pinyin="currentWord.pinyin" />
+              </div>
+              <p class="text-[17px] text-[var(--text-primary)] mt-1">
+                {{ currentWord.translation }}
+              </p>
+            </div>
 
-      <!-- Prev / Next navigation -->
-      <div class="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
-        <button
-          type="button"
-          class="cozy-btn cozy-btn-soft px-3.5 py-2 text-xs"
-          :disabled="wordIndex === 0 && charIndex === 0"
-          @click="prevTarget"
-        >
-          <ArrowLeft class="w-3.5 h-3.5" />
-          Назад
-        </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <AudioButton :text="currentWord.hanzi" compact />
+              <AudioButton :text="currentWord.hanzi" rate="slow" compact />
+            </div>
+          </div>
 
-        <button
-          type="button"
-          class="cozy-btn cozy-btn-soft px-3.5 py-2 text-xs"
-          @click="nextTarget"
-        >
-          Следующий
-          <ArrowRight class="w-3.5 h-3.5" />
-        </button>
+          <div v-if="currentWord.radicals" class="space-y-1">
+            <p class="text-[12px] text-[var(--text-muted)]">Ключи</p>
+            <p class="font-hanzi text-[15px] text-[var(--text-primary)]">{{ currentWord.radicals }}</p>
+          </div>
+
+          <div
+            v-if="currentWord.mnemonic"
+            class="border-l-2 border-[var(--amber)] pl-4 py-0.5 space-y-1"
+          >
+            <p class="text-[12px] text-[var(--text-muted)]">Ассоциация</p>
+            <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+              {{ currentWord.mnemonic }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Prev / Next -->
+        <div class="flex items-center justify-between gap-2 pt-5 border-t border-[var(--border-subtle)]">
+          <button
+            type="button"
+            class="cozy-btn cozy-btn-soft h-10 px-4 text-[14px] disabled:opacity-40"
+            :disabled="wordIndex === 0 && charIndex === 0"
+            @click="prevTarget"
+          >
+            <ArrowLeft class="w-4 h-4" :stroke-width="1.65" />
+            Назад
+          </button>
+
+          <button
+            type="button"
+            class="cozy-btn cozy-btn-primary h-10 px-5 text-[14px]"
+            @click="nextTarget"
+          >
+            Следующий
+            <ArrowRight class="w-4 h-4" :stroke-width="1.65" />
+          </button>
+        </div>
       </div>
-    </div>
+    </article>
   </div>
 </template>

@@ -73,11 +73,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="cozy-card p-4 text-xs text-[var(--text-secondary)] leading-relaxed">
-      Китайские иероглифы собираются из смысловых «кирпичиков» — <strong class="text-[var(--text-primary)]">ключей (радикалов)</strong>.
-      Нажми на любой ключ, чтобы увидеть все слова с ним из твоего словаря!
-    </div>
+  <div class="space-y-6">
+    <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed max-w-2xl">
+      Иероглифы собираются из смысловых «кирпичиков» — <strong class="text-[var(--text-primary)] font-medium">ключей</strong>.
+      Нажми на любой ключ, чтобы увидеть все слова с ним из твоего словаря.
+    </p>
 
     <!-- Radical Grid -->
     <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -85,18 +85,18 @@ onMounted(async () => {
         v-for="rad in RADICALS"
         :key="rad.glyph"
         type="button"
-        class="p-2.5 rounded-2xl border text-center transition cursor-pointer"
+        class="p-2.5 rounded-[var(--r-md)] border text-center transition-colors cursor-pointer"
         :class="
           selectedRadical.glyph === rad.glyph
-            ? 'bg-[var(--accent)] text-[#fffdf9] border-[var(--accent)] shadow-sm'
+            ? 'bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]'
             : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
         "
         @click="selectedRadical = rad"
       >
-        <div class="font-hanzi text-2xl font-medium leading-tight">{{ rad.glyph }}</div>
+        <div class="font-hanzi-serif text-[24px] leading-tight">{{ rad.glyph }}</div>
         <div
-          class="text-[10px] truncate mt-0.5"
-          :class="selectedRadical.glyph === rad.glyph ? 'text-[#fffdf9]/90' : 'text-[var(--text-muted)]'"
+          class="text-[11px] truncate mt-0.5"
+          :class="selectedRadical.glyph === rad.glyph ? 'opacity-85' : 'text-[var(--text-muted)]'"
         >
           {{ rad.meaning }}
         </div>
@@ -104,55 +104,53 @@ onMounted(async () => {
     </div>
 
     <!-- Selected Radical Detail & Matched Words -->
-    <section class="cozy-card p-5 space-y-4">
+    <section class="surface p-6 space-y-5">
       <div class="flex items-start gap-4">
-        <div class="w-16 h-16 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center font-hanzi text-4xl shrink-0">
+        <div class="w-16 h-16 rounded-[var(--r-md)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--accent)] flex items-center justify-center font-hanzi-serif text-[40px] leading-none shrink-0">
           {{ selectedRadical.glyph }}
         </div>
         <div class="space-y-1">
-          <div class="flex flex-wrap items-baseline gap-2">
-            <h2 class="text-lg font-bold capitalize">{{ selectedRadical.meaning }}</h2>
-            <span v-if="selectedRadical.variants.length > 1" class="text-xs text-[var(--text-muted)] font-hanzi">
+          <div class="flex flex-wrap items-baseline gap-2.5">
+            <h2 class="text-[19px] font-semibold capitalize">{{ selectedRadical.meaning }}</h2>
+            <span v-if="selectedRadical.variants.length > 1" class="text-[13px] text-[var(--text-muted)] font-hanzi">
               варианты: {{ selectedRadical.variants.join(' / ') }}
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+          <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed">
             {{ selectedRadical.story }}
           </p>
         </div>
       </div>
 
-      <div class="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
-        <p class="text-xs font-semibold text-[var(--text-muted)]">
-          Слова в твоём словаре с этим ключом ({{ matchedWords.length }}):
+      <div class="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+        <p class="text-[13px] text-[var(--text-muted)]">
+          Слова в твоём словаре · <span class="font-mono-num">{{ matchedWords.length }}</span>
         </p>
 
-        <div v-if="matchedWords.length === 0" class="text-xs text-[var(--text-secondary)]">
-          Пока таких слов в базе немного — добавляй новые слова с фото, и они появятся здесь автоматически!
+        <div v-if="matchedWords.length === 0" class="text-[14px] text-[var(--text-secondary)]">
+          Пока таких слов в базе немного — добавляй новые слова с фото, и они появятся здесь.
         </div>
 
-        <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div v-else class="ruled-list">
           <div
             v-for="word in matchedWords"
             :key="word.id"
-            class="rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] p-3 flex items-center justify-between gap-2"
+            class="ruled-row py-3 cursor-default"
           >
-            <div class="min-w-0">
-              <div class="flex items-baseline gap-2">
-                <span class="font-hanzi text-xl font-medium">{{ word.hanzi }}</span>
-                <span class="text-xs font-semibold"><ToneText :pinyin="word.pinyin" /></span>
-              </div>
-              <p class="text-xs text-[var(--text-secondary)] truncate">{{ word.translation }}</p>
+            <div class="min-w-0 flex items-baseline gap-3 flex-wrap">
+              <span class="font-hanzi-serif text-[22px] text-[var(--text-primary)]">{{ word.hanzi }}</span>
+              <span class="text-[14px] font-medium"><ToneText :pinyin="word.pinyin" /></span>
+              <span class="text-[14px] text-[var(--text-secondary)] truncate">{{ word.translation }}</span>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0">
               <AudioButton :text="word.hanzi" compact />
               <button
                 type="button"
-                class="cozy-btn cozy-btn-soft px-2 py-1.5 text-xs"
+                class="cozy-btn cozy-btn-soft h-8 w-8 p-0"
                 title="Потренировать пропись"
                 @click="router.push({ name: 'writing', query: { wordId: String(word.id) } })"
               >
-                <PenTool class="w-3.5 h-3.5" />
+                <PenTool class="w-3.5 h-3.5" :stroke-width="1.65" />
               </button>
             </div>
           </div>

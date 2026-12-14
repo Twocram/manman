@@ -7,7 +7,6 @@ import {
   PenTool,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-vue-next';
@@ -205,184 +204,168 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- Top Section Tabs: Dictionary vs Radicals -->
-    <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit">
+  <div class="space-y-6">
+    <!-- Editorial Underline Tabs -->
+    <div class="editorial-tabs">
       <button
         type="button"
-        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-        :class="
-          dictTab === 'words'
-            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-            : 'text-[var(--text-secondary)]'
-        "
+        class="editorial-tab"
+        :class="dictTab === 'words' ? 'is-active' : ''"
         @click="dictTab = 'words'"
       >
         Словарь и уроки
       </button>
       <button
         type="button"
-        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-        :class="
-          dictTab === 'radicals'
-            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-            : 'text-[var(--text-secondary)]'
-        "
+        class="editorial-tab"
+        :class="dictTab === 'radicals' ? 'is-active' : ''"
         @click="dictTab = 'radicals'"
       >
-        Ключи (32)
+        Ключи · 32
       </button>
     </div>
 
     <RadicalsExplorer v-if="dictTab === 'radicals'" />
 
     <template v-else>
-    <!-- Top bar: search + add button -->
-    <div class="flex items-center gap-2.5">
+    <!-- Top bar: search + actions -->
+    <div class="flex items-center gap-2">
       <div class="relative flex-1">
-        <Search class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" :stroke-width="1.65" />
         <input
           v-model="search"
           type="search"
-          placeholder="Поиск: иероглиф, пиньинь или перевод..."
-          class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+          placeholder="Поиск: иероглиф, пиньинь или перевод"
+          class="w-full h-11 pl-10 pr-4 rounded-[var(--r-btn)] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[15px] focus:outline-none focus:border-[var(--accent)]"
         />
       </div>
 
       <button
         type="button"
-        class="cozy-btn cozy-btn-soft px-3 py-2.5 text-xs sm:text-sm shrink-0"
+        class="cozy-btn cozy-btn-soft h-11 px-3.5 text-[14px] shrink-0"
         title="Распознать слова с фото"
         @click="showPhotoModal = true"
       >
-        <Camera class="w-4 h-4 text-[var(--accent)]" />
-        <span>Из фото</span>
+        <Camera class="w-4 h-4" :stroke-width="1.65" />
+        <span class="hidden sm:inline">Из фото</span>
       </button>
 
       <button
         type="button"
-        class="cozy-btn cozy-btn-primary px-3.5 py-2.5 text-xs sm:text-sm shrink-0"
+        class="cozy-btn cozy-btn-primary h-11 px-4 text-[14px] shrink-0"
         @click="showAddModal = true"
       >
-        <Plus class="w-4 h-4" />
+        <Plus class="w-4 h-4" :stroke-width="1.75" />
         <span class="hidden sm:inline">Добавить</span>
       </button>
     </div>
 
-    <!-- HSK Level Tabs -->
-    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-      <button
-        v-for="tab in [
-          { id: '1', label: 'HSK 1' },
-          { id: '2', label: 'HSK 2' },
-          { id: '3', label: 'HSK 3' },
-          { id: 'custom', label: 'Мои слова' },
-          { id: 'all', label: 'Все' },
-        ]"
-        :key="tab.id"
-        type="button"
-        class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer"
-        :class="
-          selectedHsk === tab.id
-            ? 'bg-[var(--text-primary)] text-[var(--bg-page)] border-[var(--text-primary)]'
-            : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-        "
-        @click="selectHsk(tab.id)"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
+    <!-- HSK Level Chips -->
+    <div class="space-y-2.5">
+      <div class="chip-row">
+        <button
+          v-for="tab in [
+            { id: '1', label: 'HSK 1' },
+            { id: '2', label: 'HSK 2' },
+            { id: '3', label: 'HSK 3' },
+            { id: 'custom', label: 'Мои слова' },
+            { id: 'all', label: 'Все' },
+          ]"
+          :key="tab.id"
+          type="button"
+          class="chip"
+          :class="selectedHsk === tab.id ? 'is-active' : ''"
+          @click="selectHsk(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
 
-    <!-- Lesson filter pills -->
-    <div v-if="lessons.length > 0" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-      <button
-        type="button"
-        class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer"
-        :class="
-          selectedLesson === 'all'
-            ? 'bg-[var(--accent)] text-[#fffdf9] border-[var(--accent)]'
-            : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-        "
-        @click="selectedLesson = 'all'"
-      >
-        Все уроки
-      </button>
+      <!-- Lesson chips -->
+      <div v-if="lessons.length > 0" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <button
+          type="button"
+          class="chip shrink-0"
+          :class="selectedLesson === 'all' ? 'is-active' : ''"
+          @click="selectedLesson = 'all'"
+        >
+          Все уроки
+        </button>
 
-      <button
-        v-for="lesson in lessons"
-        :key="lesson.slug"
-        type="button"
-        class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5"
-        :class="
-          selectedLesson === lesson.slug
-            ? 'bg-[var(--accent)] text-[#fffdf9] border-[var(--accent)]'
-            : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-        "
-        @click="selectedLesson = lesson.slug"
-      >
-        <span>{{ lesson.title }}</span>
-        <span class="opacity-75">{{ lesson.learned }}/{{ lesson.total }}</span>
-      </button>
+        <button
+          v-for="lesson in lessons"
+          :key="lesson.slug"
+          type="button"
+          class="chip shrink-0 inline-flex items-center gap-1.5"
+          :class="selectedLesson === lesson.slug ? 'is-active' : ''"
+          @click="selectedLesson = lesson.slug"
+        >
+          <span>{{ lesson.title }}</span>
+          <span class="font-mono-num text-[12px] opacity-70">{{ lesson.learned }}/{{ lesson.total }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Quick action for selected lesson -->
     <div
       v-if="selectedLesson !== 'all' && words.length > 0"
-      class="flex flex-wrap items-center justify-between gap-2 cozy-card px-4 py-3"
+      class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]"
     >
-      <span class="text-xs text-[var(--text-secondary)]">
-        В уроке слов: <strong>{{ words.length }}</strong>
+      <span class="text-[14px] text-[var(--text-secondary)]">
+        Слов в уроке: <strong class="font-mono-num text-[var(--text-primary)]">{{ words.length }}</strong>
       </span>
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="cozy-btn cozy-btn-primary px-3 py-1.5 text-xs"
+          class="cozy-btn cozy-btn-primary h-9 px-3.5 text-[13px]"
           @click="router.push({ name: 'study', query: { mode: 'lesson', lesson: selectedLesson } })"
         >
-          <Layers class="w-3.5 h-3.5" />
+          <Layers class="w-3.5 h-3.5" :stroke-width="1.65" />
           Учить урок
         </button>
         <button
           type="button"
-          class="cozy-btn cozy-btn-soft px-3 py-1.5 text-xs"
+          class="cozy-btn cozy-btn-soft h-9 px-3.5 text-[13px]"
           @click="router.push({ name: 'writing', query: { lesson: selectedLesson } })"
         >
-          <PenTool class="w-3.5 h-3.5" />
+          <PenTool class="w-3.5 h-3.5" :stroke-width="1.65" />
           Прописи
         </button>
       </div>
     </div>
 
-    <!-- Words list -->
-    <div v-if="loading" class="cozy-card p-10 text-center text-sm text-[var(--text-secondary)]">
+    <!-- Words list (clean ruled rows, not bloated nested cards) -->
+    <div v-if="loading" class="py-12 text-center text-[15px] text-[var(--text-secondary)]">
       Загружаю словарь...
     </div>
 
-    <div v-else-if="words.length === 0" class="cozy-card p-10 text-center space-y-2">
-      <BookOpen class="w-8 h-8 mx-auto text-[var(--text-muted)]" />
-      <p class="text-sm text-[var(--text-secondary)]">Ничего не найдено</p>
+    <div v-else-if="words.length === 0" class="py-12 text-center space-y-2">
+      <BookOpen class="w-7 h-7 mx-auto text-[var(--text-muted)]" :stroke-width="1.5" />
+      <p class="text-[15px] text-[var(--text-secondary)]">Ничего не найдено</p>
     </div>
 
-    <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
       <div
         v-for="word in words"
         :key="word.id"
-        class="cozy-card p-4 flex items-center justify-between gap-3 cursor-pointer hover:border-[var(--border-strong)] transition"
+        class="studio-card p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer"
         @click="openWord(word)"
       >
-        <div class="min-w-0">
-          <div class="flex items-baseline gap-2.5">
-            <span class="font-hanzi text-2xl font-medium shrink-0">{{ word.hanzi }}</span>
-            <span class="text-sm font-medium truncate">
+        <div class="min-w-0 flex items-baseline gap-4 flex-wrap sm:flex-nowrap">
+          <span class="font-hanzi-serif text-[28px] leading-none text-[var(--text-primary)] shrink-0 min-w-[3.4rem]">
+            {{ word.hanzi }}
+          </span>
+          <div class="min-w-0">
+            <div class="text-[15px] font-medium">
               <ToneText :pinyin="word.pinyin" />
-            </span>
+            </div>
+            <p class="text-[14px] text-[var(--text-secondary)] truncate">
+              {{ word.translation }}
+            </p>
           </div>
-          <p class="text-xs text-[var(--text-secondary)] mt-0.5 truncate">
-            {{ word.translation }}
-          </p>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-3 shrink-0">
           <span
             class="w-2 h-2 rounded-full"
             :title="word.reps > 0 ? `Изучено (${word.reps})` : 'Новое'"
@@ -396,31 +379,32 @@ onMounted(async () => {
     <!-- Word Detail Modal -->
     <div
       v-if="activeWord"
-      class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
+      class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
       @click.self="activeWord = null"
     >
       <div
-        class="cozy-card w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none sm:rounded-3xl p-5 sm:p-6 pb-8 sm:pb-6 space-y-4"
+        class="surface w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none rounded-t-[var(--r-lg)] sm:rounded-[var(--r-lg)] p-6 pb-8 sm:pb-6 space-y-5"
         style="-webkit-overflow-scrolling: touch"
       >
         <div class="flex items-start justify-between gap-3">
           <div>
-            <p class="text-xs text-[var(--text-muted)]">{{ activeWord.lesson_title }}</p>
-            <div class="flex items-baseline gap-3 mt-0.5">
-              <h2 class="font-hanzi text-4xl font-medium">{{ activeWord.hanzi }}</h2>
-              <span class="text-lg font-semibold">
+            <p class="text-[13px] text-[var(--text-muted)]">{{ activeWord.lesson_title }}</p>
+            <div class="flex items-baseline gap-3 mt-1">
+              <h2 class="font-hanzi-serif text-4xl leading-none text-[var(--text-primary)]">{{ activeWord.hanzi }}</h2>
+              <span class="text-[18px] font-medium">
                 <ToneText :pinyin="activeWord.pinyin" />
               </span>
             </div>
-            <p class="text-base text-[var(--text-primary)] mt-1">{{ activeWord.translation }}</p>
+            <p class="text-[16px] text-[var(--text-primary)] mt-1.5">{{ activeWord.translation }}</p>
           </div>
 
           <button
             type="button"
-            class="p-2 rounded-xl bg-[var(--bg-soft)] text-[var(--text-secondary)] cursor-pointer"
+            class="w-9 h-9 rounded-[var(--r-btn)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer shrink-0"
+            aria-label="Закрыть"
             @click="activeWord = null"
           >
-            <X class="w-4 h-4" />
+            <X class="w-4 h-4" :stroke-width="1.65" />
           </button>
         </div>
 
@@ -429,7 +413,7 @@ onMounted(async () => {
           <AudioButton :text="activeWord.hanzi" rate="slow" label="Медленно" />
           <button
             type="button"
-            class="cozy-btn cozy-btn-primary px-3.5 py-2 text-sm"
+            class="cozy-btn cozy-btn-primary h-9 px-3.5 text-[13px]"
             @click="
               () => {
                 const id = activeWord!.id;
@@ -438,7 +422,7 @@ onMounted(async () => {
               }
             "
           >
-            <PenTool class="w-4 h-4" />
+            <PenTool class="w-3.5 h-3.5" :stroke-width="1.65" />
             Прописи
           </button>
         </div>
@@ -446,18 +430,18 @@ onMounted(async () => {
         <!-- Inline stroke order animation -->
         <div
           v-if="activeWordChars.length > 0"
-          class="rounded-2xl bg-[var(--bg-soft)]/70 p-4 flex flex-col items-center gap-3"
+          class="pt-4 border-t border-[var(--border-subtle)] flex flex-col items-center gap-3"
         >
           <div v-if="activeWordChars.length > 1" class="flex gap-1.5">
             <button
               v-for="(ch, idx) in activeWordChars"
               :key="idx"
               type="button"
-              class="w-9 h-9 rounded-lg font-hanzi text-lg border transition cursor-pointer"
+              class="w-9 h-9 rounded-[var(--r-btn)] font-hanzi-serif text-[18px] border transition-colors cursor-pointer"
               :class="
                 activeCharIdx === idx
-                  ? 'bg-[var(--accent)] text-[#fffdf9] border-[var(--accent)]'
-                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
+                  ? 'bg-[var(--text-primary)] text-[var(--bg-surface)] border-[var(--text-primary)]'
+                  : 'bg-[var(--bg-page)] border-[var(--border-subtle)] text-[var(--text-primary)]'
               "
               @click="activeCharIdx = idx"
             >
@@ -471,26 +455,26 @@ onMounted(async () => {
           />
         </div>
 
-        <div v-if="activeWord.radicals" class="text-xs text-[var(--text-secondary)]">
-          <strong class="text-[var(--text-primary)]">Ключи:</strong> {{ activeWord.radicals }}
+        <div v-if="activeWord.radicals" class="text-[13px] text-[var(--text-secondary)]">
+          <span class="font-medium text-[var(--text-primary)]">Ключи:</span> {{ activeWord.radicals }}
         </div>
 
         <!-- Editable personal mnemonic -->
-        <div class="space-y-1.5">
-          <label class="text-xs font-semibold text-[var(--text-secondary)]">
-            Ассоциация / заметка
+        <div class="space-y-1.5 pt-4 border-t border-[var(--border-subtle)]">
+          <label class="text-[13px] font-medium text-[var(--text-secondary)]">
+            Ассоциация или заметка
           </label>
           <textarea
             v-model="editingMnemonic"
             rows="2"
             placeholder="Добавь свою ассоциацию, чтобы легче запомнить..."
-            class="w-full rounded-xl p-3 text-sm bg-[var(--bg-page)] border border-[var(--border-subtle)] focus:outline-none focus:border-[var(--accent)]"
+            class="w-full rounded-[var(--r-md)] p-3 text-[14px] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
           />
           <button
             v-if="editingMnemonic !== (activeWord.mnemonic || '')"
             type="button"
             :disabled="savingMnemonic"
-            class="cozy-btn cozy-btn-soft px-3 py-1.5 text-xs"
+            class="cozy-btn cozy-btn-soft h-9 px-3.5 text-[13px]"
             @click="saveMnemonic"
           >
             {{ savingMnemonic ? 'Сохраняю...' : 'Сохранить заметку' }}
@@ -498,25 +482,27 @@ onMounted(async () => {
         </div>
 
         <!-- Example sentence -->
-        <div v-if="activeWord.example_zh" class="rounded-xl bg-[var(--bg-soft)] p-3.5 space-y-1">
+        <div v-if="activeWord.example_zh" class="pt-4 border-t border-[var(--border-subtle)] space-y-1">
           <div class="flex items-start justify-between gap-2">
-            <p class="font-hanzi text-base">{{ activeWord.example_zh }}</p>
+            <p class="font-hanzi text-[17px] text-[var(--text-primary)]">{{ activeWord.example_zh }}</p>
             <AudioButton :text="activeWord.example_zh" compact />
           </div>
-          <p class="text-xs"><ToneText :pinyin="activeWord.example_pinyin" /></p>
-          <p class="text-xs text-[var(--text-secondary)]">{{ activeWord.example_ru }}</p>
+          <p class="text-[14px]"><ToneText :pinyin="activeWord.example_pinyin" /></p>
+          <p class="text-[14px] text-[var(--text-secondary)]">{{ activeWord.example_ru }}</p>
         </div>
 
-        <PronunciationChecker :target-hanzi="activeWord.hanzi" compact />
-        <WordExplainBox :word-id="activeWord.id" />
+        <div class="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+          <PronunciationChecker :target-hanzi="activeWord.hanzi" compact />
+          <WordExplainBox :word-id="activeWord.id" />
+        </div>
 
-        <div v-if="activeWord.is_custom" class="pt-2 border-t border-[var(--border-subtle)] flex justify-end">
+        <div v-if="activeWord.is_custom" class="pt-3 border-t border-[var(--border-subtle)] flex justify-end">
           <button
             type="button"
-            class="cozy-btn px-3 py-1.5 text-xs text-[var(--tone-1)] hover:bg-[var(--accent-soft)]"
+            class="cozy-btn cozy-btn-ghost h-9 px-3 text-[13px] text-[var(--tone-1)]"
             @click="handleDelete(activeWord)"
           >
-            <Trash2 class="w-3.5 h-3.5" />
+            <Trash2 class="w-3.5 h-3.5" :stroke-width="1.65" />
             Удалить слово
           </button>
         </div>
@@ -526,120 +512,119 @@ onMounted(async () => {
     <!-- Add Custom Word Modal -->
     <div
       v-if="showAddModal"
-      class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
+      class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
       @click.self="showAddModal = false"
     >
       <div
-        class="cozy-card w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none sm:rounded-3xl p-5 sm:p-6 pb-8 sm:pb-6"
+        class="surface w-full sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none rounded-t-[var(--r-lg)] sm:rounded-[var(--r-lg)] p-6 pb-8 sm:pb-6 space-y-5"
         style="-webkit-overflow-scrolling: touch"
       >
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-bold">Добавить своё слово</h2>
+        <div class="flex items-center justify-between">
+          <h2 class="text-[19px] font-semibold">Добавить своё слово</h2>
           <button
             type="button"
-            class="p-2 rounded-xl bg-[var(--bg-soft)] text-[var(--text-secondary)] cursor-pointer"
+            class="w-9 h-9 rounded-[var(--r-btn)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer"
+            aria-label="Закрыть"
             @click="showAddModal = false"
           >
-            <X class="w-4 h-4" />
+            <X class="w-4 h-4" :stroke-width="1.65" />
           </button>
         </div>
 
         <!-- AI Auto-fill bar -->
-        <div class="rounded-2xl bg-[var(--accent-soft)]/55 border border-[var(--accent)]/25 p-3 mb-4 space-y-2">
-          <p class="text-xs font-semibold text-[var(--accent)] flex items-center gap-1.5">
-            <Sparkles class="w-3.5 h-3.5" />
-            Быстрое заполнение через AI
+        <div class="pb-4 border-b border-[var(--border-subtle)] space-y-2">
+          <p class="text-[13px] font-medium text-[var(--text-secondary)]">
+            Автозаполнение через AI
           </p>
           <div class="flex gap-2">
             <input
               v-model="aiPrompt"
               placeholder="Напиши слово (напр. «клубника» или «草莓»)"
-              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+              class="flex-1 min-w-0 h-10 px-3 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
               @keydown.enter.prevent="handleEnrichWord"
             />
             <button
               type="button"
               :disabled="enriching"
-              class="cozy-btn cozy-btn-primary px-3 py-2 text-xs shrink-0 disabled:opacity-50"
+              class="cozy-btn cozy-btn-soft h-10 px-3.5 text-[13px] shrink-0 disabled:opacity-50"
               @click="handleEnrichWord"
             >
-              <Loader2 v-if="enriching" class="w-3.5 h-3.5 animate-spin" />
-              <Sparkles v-else class="w-3.5 h-3.5" />
+              <Loader2 v-if="enriching" class="w-3.5 h-3.5 animate-spin" :stroke-width="1.65" />
               <span>{{ enriching ? '...' : 'Заполнить' }}</span>
             </button>
           </div>
         </div>
 
-        <form class="space-y-3" @submit.prevent="handleCreateWord">
+        <form class="space-y-3.5" @submit.prevent="handleCreateWord">
           <div>
-            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Иероглифы *</label>
+            <label class="block text-[13px] font-medium text-[var(--text-secondary)] mb-1">Иероглифы *</label>
             <input
               v-model="newWord.hanzi"
               required
               placeholder="например: 咖啡"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] font-hanzi text-lg focus:outline-none focus:border-[var(--accent)]"
+              class="w-full h-11 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] font-hanzi text-[18px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Пиньинь *</label>
+            <label class="block text-[13px] font-medium text-[var(--text-secondary)] mb-1">Пиньинь *</label>
             <input
               v-model="newWord.pinyin"
               required
               placeholder="например: kāfēi"
-              class="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+              class="w-full h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Перевод на русский *</label>
+            <label class="block text-[13px] font-medium text-[var(--text-secondary)] mb-1">Перевод на русский *</label>
             <input
               v-model="newWord.translation"
               required
               placeholder="например: кофе"
-              class="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+              class="w-full h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Папка / набор (необязательно)</label>
+            <label class="block text-[13px] font-medium text-[var(--text-secondary)] mb-1">Папка / набор (необязательно)</label>
             <input
               v-model="newWord.deckName"
               placeholder="Мои слова (или напр. «Урок 3»)"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+              class="w-full h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Ассоциация (необязательно)</label>
+            <label class="block text-[13px] font-medium text-[var(--text-secondary)] mb-1">Ассоциация (необязательно)</label>
             <textarea
               v-model="newWord.mnemonic"
               rows="2"
               placeholder="Подсказка для запоминания..."
-              class="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+              class="w-full p-3 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Пример фразы (необязательно)</label>
+            <label class="block text-[13px] font-medium text-[var(--text-secondary)] mb-1">Пример фразы (необязательно)</label>
             <input
               v-model="newWord.example_zh"
               placeholder="我要一杯咖啡。"
-              class="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm font-hanzi mb-2 focus:outline-none focus:border-[var(--accent)]"
+              class="w-full h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] font-hanzi text-[var(--text-primary)] mb-2 focus:outline-none focus:border-[var(--accent)]"
             />
             <input
               v-model="newWord.example_ru"
               placeholder="Перевод примера..."
-              class="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+              class="w-full h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
-          <p v-if="addError" class="text-xs text-[var(--tone-1)]">{{ addError }}</p>
+          <p v-if="addError" class="text-[13px] text-[var(--tone-1)]">{{ addError }}</p>
 
           <button
             type="submit"
             :disabled="adding"
-            class="cozy-btn cozy-btn-primary w-full py-3 text-sm mt-2 disabled:opacity-50"
+            class="cozy-btn cozy-btn-primary w-full h-11 text-[14px] mt-1 disabled:opacity-50"
           >
             {{ adding ? 'Сохраняю...' : 'Сохранить в «Мои слова»' }}
           </button>

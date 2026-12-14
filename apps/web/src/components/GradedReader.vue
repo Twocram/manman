@@ -9,7 +9,6 @@ import {
   Play,
   Plus,
   Snail,
-  Sparkles,
   Square,
   Trash2,
   Volume2,
@@ -171,33 +170,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="space-y-6">
     <!-- LIST & GENERATOR VIEW -->
     <template v-if="!activeStory">
-      <!-- AI Story Generator Card -->
-      <section class="cozy-card p-5 space-y-3 border-[var(--accent)]/30 bg-[var(--accent-soft)]/25">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- AI Story Generator -->
+      <section class="surface p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold flex items-center gap-1.5">
-              <Sparkles class="w-4 h-4 text-[var(--accent)]" />
-              Придумать мини-историю из твоих слов
-            </h2>
-            <p class="text-xs text-[var(--text-secondary)]">
-              ИИ составит короткий рассказ на 5–6 предложений — на любое слово можно нажать для перевода
+            <h2 class="text-[17px] font-semibold">Придумать историю из твоих слов</h2>
+            <p class="text-[14px] text-[var(--text-secondary)] mt-0.5">
+              5–6 предложений на твой уровень — на любое слово можно нажать для перевода
             </p>
           </div>
 
-          <div class="flex items-center gap-1 bg-[var(--bg-surface)] p-1 rounded-xl border border-[var(--border-subtle)]">
+          <div class="chip-row">
             <button
               v-for="lvl in ([1, 2, 3] as const)"
               :key="lvl"
               type="button"
-              class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer"
-              :class="
-                genHsk === lvl
-                  ? 'bg-[var(--accent)] text-[#fffdf9]'
-                  : 'text-[var(--text-secondary)]'
-              "
+              class="chip"
+              :class="genHsk === lvl ? 'is-active' : ''"
               @click="genHsk = lvl"
             >
               HSK {{ lvl }}
@@ -205,17 +197,13 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-1.5">
+        <div class="chip-row">
           <button
             v-for="topic in QUICK_TOPICS"
             :key="topic"
             type="button"
-            class="px-2.5 py-1 rounded-full text-xs border transition cursor-pointer"
-            :class="
-              genTopic === topic
-                ? 'bg-[var(--accent)] text-[#fffdf9] border-[var(--accent)]'
-                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-            "
+            class="chip"
+            :class="genTopic === topic ? 'is-active' : ''"
             @click="genTopic = genTopic === topic ? '' : topic"
           >
             {{ topic }}
@@ -226,76 +214,62 @@ onBeforeUnmount(() => {
           <input
             v-model="genTopic"
             placeholder="Своя тема (необязательно, напр. «прогулка под дождём»)"
-            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+            class="flex-1 min-w-0 h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
           />
           <button
             type="button"
             :disabled="generating"
-            class="cozy-btn cozy-btn-primary px-4 py-2 text-xs shrink-0 disabled:opacity-50"
+            class="cozy-btn cozy-btn-primary h-10 px-4 text-[13px] shrink-0 disabled:opacity-50"
             @click="handleGenerate"
           >
-            <Loader2 v-if="generating" class="w-3.5 h-3.5 animate-spin" />
-            <Sparkles v-else class="w-3.5 h-3.5" />
+            <Loader2 v-if="generating" class="w-3.5 h-3.5 animate-spin" :stroke-width="1.65" />
             <span>{{ generating ? 'Пишу...' : 'Создать' }}</span>
           </button>
         </div>
 
-        <p v-if="genError" class="text-xs text-[var(--tone-1)]">{{ genError }}</p>
+        <p v-if="genError" class="text-[13px] text-[var(--tone-1)]">{{ genError }}</p>
       </section>
 
       <!-- Stories List -->
-      <div v-if="loading" class="cozy-card p-10 text-center text-sm text-[var(--text-secondary)]">
+      <div v-if="loading" class="py-12 text-center text-[15px] text-[var(--text-secondary)]">
         Загружаю истории...
       </div>
 
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
           v-for="story in stories"
           :key="story.slug"
-          class="cozy-card p-5 text-left hover:border-[var(--accent)] transition cursor-pointer space-y-2 relative"
+          class="studio-card p-6 cursor-pointer flex flex-col justify-between gap-4"
           @click="openStory(story)"
         >
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <span
-                class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                :class="
-                  story.hskLevel === 1
-                    ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
-                    : story.hskLevel === 2
-                      ? 'bg-[var(--amber-soft)] text-[var(--amber)]'
-                      : 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                "
-              >
+          <div class="flex items-center justify-between gap-2 text-[13px] text-[var(--text-muted)]">
+            <div class="flex items-center gap-2">
+              <span class="font-mono-num font-medium text-[var(--text-primary)] bg-[var(--bg-soft)] px-2.5 py-0.5 rounded-full">
                 HSK {{ story.hskLevel }}
               </span>
-              <span
-                v-if="story.isCustom"
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--bg-soft)] text-[var(--accent)]"
-              >
-                AI
-              </span>
+              <span v-if="story.isCustom" class="text-[var(--seal)] font-medium">AI</span>
+              <span class="font-mono-num">{{ story.sentences.length }} предл.</span>
             </div>
 
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] text-[var(--text-muted)]">
-                {{ story.sentences.length }} предл.
-              </span>
+            <div class="flex items-center gap-1.5 shrink-0">
               <button
                 v-if="story.isCustom"
                 type="button"
-                class="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--tone-1)] cursor-pointer"
+                class="w-8 h-8 rounded-[var(--r-btn)] text-[var(--text-muted)] hover:text-[var(--tone-1)] flex items-center justify-center cursor-pointer"
                 title="Удалить"
                 @click="handleDelete(story, $event)"
               >
-                <Trash2 class="w-3.5 h-3.5" />
+                <Trash2 class="w-4 h-4" :stroke-width="1.65" />
               </button>
+              <span class="studio-arrow text-lg" aria-hidden="true">→</span>
             </div>
           </div>
 
-          <div>
-            <h3 class="font-hanzi text-lg font-medium">{{ story.title_zh }}</h3>
-            <p class="text-xs font-semibold text-[var(--text-secondary)]">{{ story.title_ru }}</p>
+          <div class="space-y-1">
+            <h3 class="font-hanzi-serif text-[24px] leading-snug text-[var(--text-primary)]">
+              {{ story.title_zh }}
+            </h3>
+            <p class="text-[14px] text-[var(--text-secondary)]">{{ story.title_ru }}</p>
           </div>
         </div>
       </div>
@@ -306,77 +280,77 @@ onBeforeUnmount(() => {
       <div class="flex items-center justify-between gap-2">
         <button
           type="button"
-          class="cozy-btn cozy-btn-soft px-3 py-2 text-xs"
+          class="cozy-btn cozy-btn-soft h-9 px-3.5 text-[13px]"
           @click="closeStory"
         >
-          <ArrowLeft class="w-3.5 h-3.5" />
+          <ArrowLeft class="w-3.5 h-3.5" :stroke-width="1.65" />
           Все истории
         </button>
 
-        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[var(--bg-soft)] text-[var(--text-secondary)]">
+        <span class="font-mono-num text-[13px] font-medium text-[var(--text-secondary)]">
           HSK {{ activeStory.hskLevel }}
         </span>
       </div>
 
       <!-- Story Header & Controls -->
-      <section class="cozy-card p-5 space-y-4">
+      <section class="surface p-6 space-y-4">
         <div>
-          <h1 class="font-hanzi text-2xl font-medium">{{ activeStory.title_zh }}</h1>
-          <p v-if="showPinyin" class="text-xs font-semibold mt-0.5">
+          <h1 class="font-hanzi-serif text-[28px] leading-tight text-[var(--text-primary)]">
+            {{ activeStory.title_zh }}
+          </h1>
+          <p v-if="showPinyin" class="text-[14px] font-medium mt-1">
             <ToneText :pinyin="activeStory.title_pinyin" />
           </p>
-          <p class="text-sm text-[var(--text-secondary)] mt-0.5">{{ activeStory.title_ru }}</p>
+          <p class="text-[15px] text-[var(--text-secondary)] mt-1">{{ activeStory.title_ru }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="cozy-btn px-4 py-2 text-xs sm:text-sm"
-            :class="playingAll ? 'bg-[var(--text-primary)] text-[var(--bg-page)]' : 'cozy-btn-primary'"
+            class="cozy-btn h-10 px-4 text-[14px]"
+            :class="playingAll ? 'bg-[var(--text-primary)] text-[var(--bg-surface)]' : 'cozy-btn-primary'"
             @click="playWholeStory"
           >
-            <Square v-if="playingAll" class="w-3.5 h-3.5" />
-            <Play v-else class="w-3.5 h-3.5" />
+            <Square v-if="playingAll" class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <Play v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
             {{ playingAll ? 'Остановить' : 'Слушать рассказ' }}
           </button>
 
           <button
             type="button"
-            class="cozy-btn px-3 py-2 text-xs"
-            :class="
-              slowMode
-                ? 'bg-[var(--amber-soft)] text-[var(--amber)] border border-[var(--amber)]/50'
-                : 'cozy-btn-soft'
-            "
+            class="chip inline-flex items-center gap-1.5"
+            :class="slowMode ? 'is-active' : ''"
             @click="slowMode = !slowMode"
           >
-            <Snail class="w-3.5 h-3.5" />
+            <Snail class="w-3.5 h-3.5" :stroke-width="1.65" />
             0.7×
           </button>
 
           <button
             type="button"
-            class="cozy-btn cozy-btn-soft px-3 py-2 text-xs"
+            class="chip inline-flex items-center gap-1.5"
+            :class="showPinyin ? 'is-active' : ''"
             @click="showPinyin = !showPinyin"
           >
-            <Eye v-if="showPinyin" class="w-3.5 h-3.5" />
-            <EyeOff v-else class="w-3.5 h-3.5" />
+            <Eye v-if="showPinyin" class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <EyeOff v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
             Пиньинь
           </button>
 
           <button
             type="button"
-            class="cozy-btn cozy-btn-soft px-3 py-2 text-xs"
+            class="chip inline-flex items-center gap-1.5"
+            :class="showTranslation ? 'is-active' : ''"
             @click="showTranslation = !showTranslation"
           >
-            <Eye v-if="showTranslation" class="w-3.5 h-3.5" />
-            <EyeOff v-else class="w-3.5 h-3.5" />
+            <Eye v-if="showTranslation" class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <EyeOff v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
             Перевод
           </button>
         </div>
 
-        <p class="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
-          <BookOpen class="w-3.5 h-3.5" />
+        <p class="text-[13px] text-[var(--text-muted)] flex items-center gap-1.5">
+          <BookOpen class="w-3.5 h-3.5" :stroke-width="1.65" />
           Нажми на любое китайское слово в тексте, чтобы увидеть перевод и озвучку
         </p>
       </section>
@@ -384,16 +358,16 @@ onBeforeUnmount(() => {
       <!-- Sticky Inspected Word Popover -->
       <section
         v-if="inspectedToken"
-        class="cozy-card p-4 border-[var(--accent)] bg-[var(--accent-soft)]/35 sticky top-14 md:top-4 z-20 flex items-center justify-between gap-3"
+        class="surface p-4 border-[var(--accent)] sticky top-14 md:top-4 z-20 flex items-center justify-between gap-3"
       >
         <div class="min-w-0">
           <div class="flex items-baseline gap-2.5">
-            <span class="font-hanzi text-2xl font-medium">{{ inspectedToken.text }}</span>
-            <span class="text-sm font-semibold">
+            <span class="font-hanzi-serif text-[26px] leading-none">{{ inspectedToken.text }}</span>
+            <span class="text-[15px] font-medium">
               <ToneText :pinyin="inspectedToken.pinyin" />
             </span>
           </div>
-          <p class="text-xs sm:text-sm text-[var(--text-primary)] mt-0.5">
+          <p class="text-[14px] text-[var(--text-primary)] mt-1">
             {{ inspectedToken.ru }}
           </p>
         </div>
@@ -403,49 +377,46 @@ onBeforeUnmount(() => {
           <button
             type="button"
             :disabled="savingWord || savedTokens.has(inspectedToken.text)"
-            class="cozy-btn px-2.5 py-1.5 text-xs"
+            class="cozy-btn h-9 px-3 text-[13px]"
             :class="
               savedTokens.has(inspectedToken.text)
-                ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
+                ? 'cozy-btn-soft text-[var(--sage)]'
                 : 'cozy-btn-primary'
             "
             @click="addInspectedWord"
           >
-            <Check v-if="savedTokens.has(inspectedToken.text)" class="w-3.5 h-3.5" />
-            <Plus v-else class="w-3.5 h-3.5" />
+            <Check v-if="savedTokens.has(inspectedToken.text)" class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <Plus v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
             <span>{{ savedTokens.has(inspectedToken.text) ? 'В словаре' : 'В словарь' }}</span>
           </button>
           <button
             type="button"
-            class="p-1.5 rounded-lg text-[var(--text-muted)] cursor-pointer"
+            class="w-8 h-8 rounded-[var(--r-btn)] text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer"
+            aria-label="Закрыть"
             @click="inspectedToken = null"
           >
-            <X class="w-4 h-4" />
+            <X class="w-4 h-4" :stroke-width="1.65" />
           </button>
         </div>
       </section>
 
-      <!-- Story Sentences -->
-      <section class="cozy-card p-5 sm:p-6 space-y-4">
+      <!-- Story Sentences (editorial reading sheet, hairline-separated paragraphs) -->
+      <section class="surface p-6 sm:p-8 divide-y divide-[var(--border-subtle)]">
         <div
           v-for="(s, idx) in activeStory.sentences"
           :key="idx"
-          class="rounded-2xl p-3.5 border transition space-y-1.5"
-          :class="
-            activeSentenceIdx === idx
-              ? 'border-[var(--accent)] bg-[var(--accent-soft)]/25'
-              : 'border-[var(--border-subtle)] bg-[var(--bg-page)]'
-          "
+          class="py-4 first:pt-0 last:pb-0 space-y-2 transition-colors"
+          :class="activeSentenceIdx === idx ? 'border-l-2 border-[var(--accent)] pl-4 -ml-4' : ''"
         >
-          <div class="flex items-start justify-between gap-2">
-            <div class="font-hanzi text-xl sm:text-2xl leading-relaxed flex flex-wrap items-baseline">
+          <div class="flex items-start justify-between gap-3">
+            <div class="font-hanzi text-[22px] sm:text-[24px] leading-relaxed flex flex-wrap items-baseline">
               <template v-if="s.tokens && s.tokens.length > 0">
                 <button
                   v-for="(tok, tIdx) in s.tokens"
                   :key="tIdx"
                   type="button"
                   :disabled="tok.isPunctuation"
-                  class="rounded-md transition"
+                  class="rounded-[4px] transition-colors"
                   :class="
                     tok.isPunctuation
                       ? 'cursor-default'
@@ -463,22 +434,23 @@ onBeforeUnmount(() => {
 
             <button
               type="button"
-              class="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] shrink-0 cursor-pointer"
+              class="w-9 h-9 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center justify-center shrink-0 cursor-pointer"
               title="Озвучить предложение"
               @click="playSentence(idx)"
             >
               <Volume2
                 class="w-4 h-4"
-                :class="activeSentenceIdx === idx ? 'text-[var(--accent)] animate-pulse' : ''"
+                :stroke-width="1.65"
+                :class="activeSentenceIdx === idx ? 'text-[var(--accent)]' : ''"
               />
             </button>
           </div>
 
-          <p v-if="showPinyin" class="text-xs sm:text-sm font-medium">
+          <p v-if="showPinyin" class="text-[14px] font-medium">
             <ToneText :pinyin="s.pinyin" />
           </p>
 
-          <p v-if="showTranslation" class="text-xs sm:text-sm text-[var(--text-secondary)]">
+          <p v-if="showTranslation" class="text-[14px] text-[var(--text-secondary)]">
             {{ s.ru }}
           </p>
         </div>

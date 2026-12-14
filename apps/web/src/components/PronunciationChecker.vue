@@ -155,18 +155,18 @@ onBeforeUnmount(() => {
       <button
         type="button"
         :disabled="checking"
-        class="cozy-btn transition"
+        class="cozy-btn"
         :class="[
-          compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-xs sm:text-sm',
+          compact ? 'h-9 px-3 text-[13px]' : 'h-10 px-4 text-[14px]',
           recording
-            ? 'bg-[var(--tone-1)] text-[#fffdf9] animate-pulse'
+            ? 'bg-[var(--tone-1)] text-[#fffdf9]'
             : 'cozy-btn-soft',
         ]"
         @click="toggleRecording"
       >
-        <Loader2 v-if="checking" class="w-4 h-4 animate-spin" />
-        <Square v-else-if="recording" class="w-3.5 h-3.5" />
-        <Mic v-else class="w-4 h-4 text-[var(--accent)]" />
+        <Loader2 v-if="checking" class="w-4 h-4 animate-spin" :stroke-width="1.65" />
+        <Square v-else-if="recording" class="w-3.5 h-3.5" :stroke-width="1.65" />
+        <Mic v-else class="w-4 h-4 text-[var(--accent)]" :stroke-width="1.65" />
         <span>
           {{
             checking
@@ -179,28 +179,26 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <p v-if="errorMsg" class="text-xs text-center text-[var(--tone-1)]">
+    <p v-if="errorMsg" class="text-[13px] text-center text-[var(--tone-1)]">
       {{ errorMsg }}
     </p>
 
     <div
       v-if="lastResult && targetHanzi"
-      class="rounded-xl p-3 text-xs space-y-1 border"
+      class="border-l-2 pl-3.5 py-1 text-[13px] space-y-1 text-left"
       :class="
         lastResult.matched
-          ? 'bg-[var(--sage-soft)]/80 border-[var(--sage)]/40 text-[var(--text-primary)]'
-          : 'bg-[var(--amber-soft)]/80 border-[var(--amber)]/40 text-[var(--text-primary)]'
+          ? 'border-[var(--sage)] text-[var(--text-primary)]'
+          : 'border-[var(--amber)] text-[var(--text-primary)]'
       "
     >
-      <div class="flex items-center justify-between gap-2">
-        <span class="font-semibold flex items-center gap-1.5">
-          <CheckCircle2 v-if="lastResult.matched" class="w-4 h-4 text-[var(--sage)] shrink-0" />
-          <Volume2 v-else class="w-4 h-4 text-[var(--amber)] shrink-0" />
-          <span>{{ lastResult.feedback }}</span>
-        </span>
+      <div class="flex items-center gap-1.5 font-medium">
+        <CheckCircle2 v-if="lastResult.matched" class="w-4 h-4 text-[var(--sage)] shrink-0" :stroke-width="1.8" />
+        <Volume2 v-else class="w-4 h-4 text-[var(--amber)] shrink-0" :stroke-width="1.8" />
+        <span>{{ lastResult.feedback }}</span>
       </div>
       <p class="text-[var(--text-secondary)]">
-        Услышано: <span class="font-hanzi text-sm font-medium text-[var(--text-primary)]">{{ lastResult.transcript || '—' }}</span>
+        Услышано: <span class="font-hanzi text-[15px] text-[var(--text-primary)]">{{ lastResult.transcript || '—' }}</span>
       </p>
     </div>
   </div>

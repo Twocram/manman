@@ -40,11 +40,11 @@ let mountToken = 0;
 function getColors() {
   const isDark = store.settings.theme === 'dark';
   return {
-    strokeColor: isDark ? '#F4EEE6' : '#2C2623',
-    outlineColor: isDark ? '#49423B' : '#DDD2C4',
-    drawingColor: isDark ? '#DF7460' : '#C85A46',
-    highlightColor: isDark ? '#E2A458' : '#D98A3C',
-    radicalColor: isDark ? '#7EB07C' : '#588157',
+    strokeColor: isDark ? '#EAF3F1' : '#06525C',
+    outlineColor: isDark ? '#27464C' : '#D0DFDC',
+    drawingColor: isDark ? '#4EC4B9' : '#C94A38',
+    highlightColor: isDark ? '#DBA04B' : '#B06B1C',
+    radicalColor: isDark ? '#58B88D' : '#1D7A58',
   };
 }
 
@@ -214,7 +214,7 @@ defineExpose({ reset, replayAnimation });
 <template>
   <div class="flex flex-col items-center gap-3">
     <div
-      class="relative rounded-2xl border-2 border-[var(--border-strong)] tian-zi-ge overflow-hidden select-none shadow-sm"
+      class="relative rounded-[var(--r-md)] border border-[var(--border-strong)] tian-zi-ge overflow-hidden select-none"
       :style="{
         width: `${size}px`,
         height: `${size}px`,
@@ -241,7 +241,7 @@ defineExpose({ reset, replayAnimation });
 
     <p
       v-if="statusText"
-      class="text-xs sm:text-sm font-medium text-center min-h-[1.25rem]"
+      class="text-[13px] sm:text-[14px] font-medium text-center min-h-[1.25rem]"
       :class="finished ? 'text-[var(--sage)]' : 'text-[var(--text-secondary)]'"
     >
       {{ statusText }}
@@ -250,29 +250,29 @@ defineExpose({ reset, replayAnimation });
     <div v-if="showControls && !errorMsg" class="flex flex-wrap items-center justify-center gap-2">
       <button
         type="button"
-        class="cozy-btn cozy-btn-soft px-3 py-1.5 text-xs"
+        class="cozy-btn cozy-btn-soft h-9 px-3 text-[13px]"
         @click="replayAnimation"
       >
-        <Play class="w-3.5 h-3.5" />
+        <Play class="w-3.5 h-3.5" :stroke-width="1.65" />
         Порядок черт
       </button>
 
       <button
         v-if="mode === 'quiz'"
         type="button"
-        class="cozy-btn cozy-btn-soft px-3 py-1.5 text-xs"
+        class="cozy-btn cozy-btn-soft h-9 px-3 text-[13px]"
         @click="peekOutline"
       >
-        <Eye class="w-3.5 h-3.5" />
+        <Eye class="w-3.5 h-3.5" :stroke-width="1.65" />
         Подсмотреть
       </button>
 
       <button
         type="button"
-        class="cozy-btn cozy-btn-soft px-3 py-1.5 text-xs"
+        class="cozy-btn cozy-btn-soft h-9 px-3 text-[13px]"
         @click="reset"
       >
-        <RotateCcw class="w-3.5 h-3.5" />
+        <RotateCcw class="w-3.5 h-3.5" :stroke-width="1.65" />
         Заново
       </button>
     </div>

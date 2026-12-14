@@ -6,7 +6,6 @@ import {
   MessageCircle,
   Play,
   Snail,
-  Sparkles,
   Square,
   Volume2,
 } from 'lucide-vue-next';
@@ -121,48 +120,32 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- Top Section Switcher (Ready-made Dialogues vs Reading Stories vs AI Partner) -->
-    <div
-      v-if="!activeDialogue"
-      class="flex flex-wrap items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit"
-    >
+  <div class="space-y-6">
+    <!-- Top Editorial Underline Tabs -->
+    <div v-if="!activeDialogue" class="editorial-tabs">
       <button
         type="button"
-        class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-        :class="
-          sectionTab === 'presets'
-            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-            : 'text-[var(--text-secondary)]'
-        "
+        class="editorial-tab"
+        :class="sectionTab === 'presets' ? 'is-active' : ''"
         @click="sectionTab = 'presets'"
       >
         Диалоги
       </button>
       <button
         type="button"
-        class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-        :class="
-          sectionTab === 'reading'
-            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-            : 'text-[var(--text-secondary)]'
-        "
+        class="editorial-tab"
+        :class="sectionTab === 'reading' ? 'is-active' : ''"
         @click="sectionTab = 'reading'"
       >
         Чтение
       </button>
       <button
         type="button"
-        class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-1.5"
-        :class="
-          sectionTab === 'ai'
-            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-            : 'text-[var(--text-secondary)]'
-        "
+        class="editorial-tab"
+        :class="sectionTab === 'ai' ? 'is-active' : ''"
         @click="sectionTab = 'ai'"
       >
-        <Sparkles class="w-3.5 h-3.5" />
-        AI-чат
+        AI-собеседник
       </button>
     </div>
 
@@ -174,15 +157,15 @@ onBeforeUnmount(() => {
 
     <!-- LIST VIEW -->
     <template v-else-if="!activeDialogue">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 class="text-xl font-bold">Диалоги</h1>
-          <p class="text-xs text-[var(--text-secondary)]">
-            Короткие жизненные сценки с озвучкой, пиньинем и скрытием перевода
+          <h1 class="font-display font-semibold text-[36px] leading-tight">Диалоги</h1>
+          <p class="text-[14px] text-[var(--text-secondary)] mt-0.5">
+            Короткие жизненные сценки с озвучкой, повторением вслух и скрытием перевода
           </p>
         </div>
 
-        <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
+        <div class="chip-row">
           <button
             v-for="lvl in [
               { id: 'all', label: 'Все' },
@@ -192,12 +175,8 @@ onBeforeUnmount(() => {
             ]"
             :key="lvl.id"
             type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-            :class="
-              selectedHsk === lvl.id
-                ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-                : 'text-[var(--text-secondary)]'
-            "
+            class="chip"
+            :class="selectedHsk === lvl.id ? 'is-active' : ''"
             @click="selectedHsk = lvl.id"
           >
             {{ lvl.label }}
@@ -205,62 +184,53 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="loading" class="cozy-card p-10 text-center text-sm text-[var(--text-secondary)]">
+      <div v-if="loading" class="py-12 text-center text-[15px] text-[var(--text-secondary)]">
         Загружаю диалоги...
       </div>
 
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button
           v-for="item in dialogues"
           :key="item.slug"
           type="button"
-          class="cozy-card p-5 text-left hover:border-[var(--accent)] transition active:scale-[0.99] cursor-pointer space-y-2.5"
+          class="studio-card p-6 text-left cursor-pointer flex flex-col justify-between gap-4"
           @click="openDialogue(item)"
         >
-          <div class="flex items-center justify-between gap-2">
-            <span
-              class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              :class="
-                item.hskLevel === 1
-                  ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
-                  : item.hskLevel === 2
-                    ? 'bg-[var(--amber-soft)] text-[var(--amber)]'
-                    : 'bg-[var(--accent-soft)] text-[var(--accent)]'
-              "
-            >
-              HSK {{ item.hskLevel }}
-            </span>
-            <span class="text-[11px] text-[var(--text-muted)]">
-              {{ item.lines.length }} реплик
-            </span>
+          <div class="flex items-center justify-between gap-2 text-[13px] text-[var(--text-muted)]">
+            <div class="flex items-center gap-2">
+              <span class="font-mono-num font-medium text-[var(--text-primary)] bg-[var(--bg-soft)] px-2.5 py-0.5 rounded-full">
+                HSK {{ item.hskLevel }}
+              </span>
+              <span class="font-mono-num">{{ item.lines.length }} реплик</span>
+            </div>
+            <span class="studio-arrow text-lg" aria-hidden="true">→</span>
           </div>
 
-          <div>
-            <h2 class="text-base font-bold">{{ item.title }}</h2>
-            <p class="text-xs text-[var(--text-secondary)] mt-0.5">{{ item.subtitle }}</p>
+          <div class="space-y-1.5">
+            <div class="text-[18px] font-semibold text-[var(--text-primary)]">{{ item.title }}</div>
+            <p class="text-[14px] text-[var(--text-secondary)]">{{ item.subtitle }}</p>
+            <p class="font-hanzi-serif text-[16px] text-[var(--text-muted)] pt-1 truncate">
+              «{{ item.lines[0]?.zh }}»
+            </p>
           </div>
-
-          <p class="font-hanzi text-sm text-[var(--text-muted)] truncate pt-1 border-t border-[var(--border-subtle)]">
-            «{{ item.lines[0]?.zh }}»
-          </p>
         </button>
       </div>
 
-      <!-- Quick jump to AI dialogue -->
+      <!-- Inverted celadon jump to AI dialogue -->
       <button
         type="button"
-        class="cozy-card w-full p-4 text-left border-dashed border-[var(--accent)]/40 bg-[var(--accent-soft)]/35 hover:bg-[var(--accent-soft)]/60 transition flex items-start gap-3 cursor-pointer"
+        class="celadon-stage w-full p-6 text-left flex items-center justify-between gap-4 cursor-pointer group"
         @click="sectionTab = 'ai'"
       >
-        <span class="w-9 h-9 rounded-xl bg-[var(--accent)] text-[#fffdf9] flex items-center justify-center shrink-0">
-          <Sparkles class="w-4 h-4" />
-        </span>
-        <div>
-          <p class="text-xs sm:text-sm font-bold">Попробовать живой диалог с AI-собеседником →</p>
-          <p class="text-xs text-[var(--text-secondary)] mt-0.5">
-            Выбирай сценку, отвечай голосом или текстом — ИИ подскажет идеи для ответа и мягко поправит, если нужно.
+        <div class="space-y-1">
+          <p class="font-display font-semibold text-[24px] leading-tight text-[var(--stage-fg)]">
+            Попробовать живой диалог с AI-собеседником
+          </p>
+          <p class="text-[14px] text-[var(--stage-muted)]">
+            Выбирай сценку, отвечай голосом или текстом — помощник предложит варианты и мягко поправит.
           </p>
         </div>
+        <span class="text-[22px] text-[var(--stage-fg)] shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
       </button>
     </template>
 
@@ -270,77 +240,66 @@ onBeforeUnmount(() => {
       <div class="flex items-center justify-between gap-2">
         <button
           type="button"
-          class="cozy-btn cozy-btn-soft px-3 py-2 text-xs"
+          class="cozy-btn cozy-btn-soft h-9 px-3.5 text-[13px]"
           @click="closeDialogue"
         >
-          <ArrowLeft class="w-3.5 h-3.5" />
+          <ArrowLeft class="w-3.5 h-3.5" :stroke-width="1.65" />
           Все диалоги
         </button>
 
-        <span
-          class="px-2.5 py-1 rounded-full text-xs font-bold"
-          :class="
-            activeDialogue.hskLevel === 1
-              ? 'bg-[var(--sage-soft)] text-[var(--sage)]'
-              : activeDialogue.hskLevel === 2
-                ? 'bg-[var(--amber-soft)] text-[var(--amber)]'
-                : 'bg-[var(--accent-soft)] text-[var(--accent)]'
-          "
-        >
+        <span class="font-mono-num text-[13px] font-medium text-[var(--text-secondary)]">
           HSK {{ activeDialogue.hskLevel }}
         </span>
       </div>
 
       <!-- Header & Player Controls -->
-      <section class="cozy-card p-5 space-y-4">
+      <section class="surface p-6 space-y-4">
         <div>
-          <h1 class="text-xl font-bold">{{ activeDialogue.title }}</h1>
-          <p class="text-xs text-[var(--text-secondary)] mt-0.5">{{ activeDialogue.subtitle }}</p>
+          <h1 class="text-[22px] font-semibold leading-tight">{{ activeDialogue.title }}</h1>
+          <p class="text-[14px] text-[var(--text-secondary)] mt-1">{{ activeDialogue.subtitle }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            class="cozy-btn px-4 py-2 text-xs sm:text-sm"
-            :class="playingAll ? 'bg-[var(--text-primary)] text-[var(--bg-page)]' : 'cozy-btn-primary'"
+            class="cozy-btn h-10 px-4 text-[14px]"
+            :class="playingAll ? 'bg-[var(--text-primary)] text-[var(--bg-surface)]' : 'cozy-btn-primary'"
             @click="playWholeDialogue"
           >
-            <Square v-if="playingAll" class="w-3.5 h-3.5" />
-            <Play v-else class="w-3.5 h-3.5" />
+            <Square v-if="playingAll" class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <Play v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
             {{ playingAll ? 'Остановить' : 'Слушать весь диалог' }}
           </button>
 
           <button
             type="button"
-            class="cozy-btn px-3 py-2 text-xs"
-            :class="
-              slowMode
-                ? 'bg-[var(--amber-soft)] text-[var(--amber)] border border-[var(--amber)]/50'
-                : 'cozy-btn-soft'
-            "
+            class="chip inline-flex items-center gap-1.5"
+            :class="slowMode ? 'is-active' : ''"
             @click="slowMode = !slowMode"
           >
-            <Snail class="w-3.5 h-3.5" />
+            <Snail class="w-3.5 h-3.5" :stroke-width="1.65" />
             0.7×
           </button>
 
           <button
             type="button"
-            class="cozy-btn cozy-btn-soft px-3 py-2 text-xs"
+            class="chip inline-flex items-center gap-1.5"
+            :class="showPinyin ? 'is-active' : ''"
             @click="showPinyin = !showPinyin"
           >
-            <Eye v-if="showPinyin" class="w-3.5 h-3.5" />
-            <EyeOff v-else class="w-3.5 h-3.5" />
+            <Eye v-if="showPinyin" class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <EyeOff v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
             Пиньинь
           </button>
 
           <button
             type="button"
-            class="cozy-btn cozy-btn-soft px-3 py-2 text-xs"
+            class="chip inline-flex items-center gap-1.5"
+            :class="showTranslation ? 'is-active' : ''"
             @click="showTranslation = !showTranslation"
           >
-            <Eye v-if="showTranslation" class="w-3.5 h-3.5" />
-            <EyeOff v-else class="w-3.5 h-3.5" />
+            <Eye v-if="showTranslation" class="w-3.5 h-3.5" :stroke-width="1.65" />
+            <EyeOff v-else class="w-3.5 h-3.5" :stroke-width="1.65" />
             Перевод
           </button>
         </div>
@@ -355,54 +314,55 @@ onBeforeUnmount(() => {
           :class="line.speaker === 'B' ? 'justify-end' : 'justify-start'"
         >
           <div
-            class="w-full max-w-[92%] sm:max-w-[82%] rounded-2xl p-4 border transition cursor-pointer"
+            class="w-full max-w-[92%] sm:max-w-[82%] rounded-[var(--r-lg)] p-4 sm:p-5 border transition-colors cursor-pointer"
             :class="[
               activeLineIdx === idx
-                ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/20'
+                ? 'border-[var(--accent)]'
                 : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]',
               line.speaker === 'B'
-                ? 'bg-[var(--accent-soft)]/45 rounded-br-md'
-                : 'bg-[var(--bg-surface)] rounded-bl-md',
+                ? 'bg-[var(--bg-soft)]'
+                : 'bg-[var(--bg-surface)]',
             ]"
             @click="playSingleLine(idx)"
           >
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-[11px] font-semibold text-[var(--text-muted)] flex items-center gap-1.5">
-                <MessageCircle class="w-3 h-3" />
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[13px] font-medium text-[var(--text-muted)] flex items-center gap-1.5">
+                <MessageCircle class="w-3.5 h-3.5" :stroke-width="1.65" />
                 {{ line.name }}
               </span>
 
               <div class="flex items-center gap-1" @click.stop>
                 <button
                   type="button"
-                  class="p-1.5 rounded-lg bg-[var(--bg-surface)]/80 border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
+                  class="w-8 h-8 rounded-[var(--r-btn)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center justify-center cursor-pointer"
                   title="Озвучить реплику"
                   @click="playSingleLine(idx)"
                 >
                   <Volume2
                     class="w-3.5 h-3.5"
-                    :class="activeLineIdx === idx ? 'text-[var(--accent)] animate-pulse' : ''"
+                    :stroke-width="1.65"
+                    :class="activeLineIdx === idx ? 'text-[var(--accent)]' : ''"
                   />
                 </button>
               </div>
             </div>
 
-            <p class="font-hanzi text-lg sm:text-xl font-medium leading-relaxed">
+            <p class="font-hanzi text-[20px] leading-relaxed text-[var(--text-primary)]">
               {{ line.zh }}
             </p>
 
-            <p v-if="showPinyin" class="text-xs sm:text-sm font-medium mt-1">
+            <p v-if="showPinyin" class="text-[14px] font-medium mt-1">
               <ToneText :pinyin="line.pinyin" />
             </p>
 
             <p
               v-if="showTranslation"
-              class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1.5 pt-1.5 border-t border-[var(--border-subtle)]/70"
+              class="text-[14px] text-[var(--text-secondary)] mt-2 pt-2 border-t border-[var(--border-subtle)]"
             >
               {{ line.ru }}
             </p>
 
-            <div class="mt-2 pt-2 border-t border-[var(--border-subtle)]/50 flex justify-start" @click.stop>
+            <div class="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)] flex justify-start" @click.stop>
               <PronunciationChecker
                 :target-hanzi="line.zh"
                 compact
@@ -414,22 +374,20 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- Key Vocab from Dialogue -->
-      <section v-if="activeDialogue.vocab.length > 0" class="cozy-card p-5 space-y-3">
-        <h2 class="text-sm font-bold">Полезные слова из диалога</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <section v-if="activeDialogue.vocab.length > 0" class="pt-4 space-y-3">
+        <h2 class="text-[14px] font-medium text-[var(--text-secondary)]">Слова из диалога</h2>
+        <div class="ruled-list">
           <div
             v-for="v in activeDialogue.vocab"
             :key="v.hanzi"
-            class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)]"
+            class="ruled-row cursor-default"
           >
-            <div class="min-w-0">
-              <div class="flex items-baseline gap-2">
-                <span class="font-hanzi text-lg font-medium">{{ v.hanzi }}</span>
-                <span class="text-xs font-semibold">
-                  <ToneText :pinyin="v.pinyin" />
-                </span>
-              </div>
-              <p class="text-xs text-[var(--text-secondary)] truncate">{{ v.ru }}</p>
+            <div class="min-w-0 flex items-baseline gap-3 flex-wrap">
+              <span class="font-hanzi-serif text-[22px] text-[var(--text-primary)]">{{ v.hanzi }}</span>
+              <span class="text-[14px] font-medium">
+                <ToneText :pinyin="v.pinyin" />
+              </span>
+              <span class="text-[14px] text-[var(--text-secondary)]">{{ v.ru }}</span>
             </div>
             <AudioButton :text="v.hanzi" compact />
           </div>

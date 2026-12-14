@@ -5,10 +5,8 @@ import {
   Ear,
   HelpCircle,
   Languages,
-  Lightbulb,
   PenTool,
   RotateCw,
-  Sparkles,
   Type,
   Volume2,
 } from 'lucide-vue-next';
@@ -97,7 +95,6 @@ async function rateCard(rating: Rating) {
     await api.submitReview(card.id, rating);
     completedCount.value += 1;
 
-    // If "again", gently re-queue the card near the end of this session so it sticks
     if (rating === 'again' && cards.value.length < 30) {
       cards.value.push({ ...card, reps: 0 });
     }
@@ -111,6 +108,7 @@ async function rateCard(rating: Rating) {
 }
 
 function onKeyDown(e: KeyboardEvent) {
+  if (studyTab.value !== 'cards') return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   if (!currentCard.value) return;
 
@@ -171,438 +169,387 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- Top Section Tabs: Flashcards vs Sentence Builder -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
+  <div class="max-w-[780px] mx-auto space-y-6">
+    <!-- Editorial Underline Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)]">
+      <div class="flex items-center gap-6">
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-          :class="
-            studyTab === 'cards'
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
+          class="editorial-tab"
+          :class="studyTab === 'cards' ? 'is-active' : ''"
           @click="studyTab = 'cards'"
         >
           Карточки
         </button>
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
-          :class="
-            studyTab === 'builder'
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
+          class="editorial-tab"
+          :class="studyTab === 'builder' ? 'is-active' : ''"
           @click="studyTab = 'builder'"
         >
           Собери фразу
         </button>
       </div>
 
-      <!-- Card prompt style selector (Hanzi / Listening / RU -> ZH) -->
-      <div
-        v-if="studyTab === 'cards'"
-        class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]"
-      >
+      <!-- Prompt style chips -->
+      <div v-if="studyTab === 'cards'" class="chip-row pb-2">
         <button
           type="button"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-          :class="
-            cardStyle === 'hanzi'
-              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
-          title="Показывать иероглиф"
+          class="chip inline-flex items-center gap-1.5"
+          :class="cardStyle === 'hanzi' ? 'is-active' : ''"
           @click="cardStyle = 'hanzi'"
         >
-          <Type class="w-3.5 h-3.5" />
+          <Type class="w-3.5 h-3.5" :stroke-width="1.65" />
           <span>Иероглиф</span>
         </button>
         <button
           type="button"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-          :class="
-            cardStyle === 'audio'
-              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
-          title="Угадывать слово на слух"
+          class="chip inline-flex items-center gap-1.5"
+          :class="cardStyle === 'audio' ? 'is-active' : ''"
           @click="cardStyle = 'audio'"
         >
-          <Ear class="w-3.5 h-3.5" />
+          <Ear class="w-3.5 h-3.5" :stroke-width="1.65" />
           <span>На слух</span>
         </button>
         <button
           type="button"
-          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
-          :class="
-            cardStyle === 'ru'
-              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-              : 'text-[var(--text-secondary)]'
-          "
-          title="Вспоминать китайское слово по-русскому"
+          class="chip inline-flex items-center gap-1.5"
+          :class="cardStyle === 'ru' ? 'is-active' : ''"
           @click="cardStyle = 'ru'"
         >
-          <Languages class="w-3.5 h-3.5" />
+          <Languages class="w-3.5 h-3.5" :stroke-width="1.65" />
           <span>RU → ZH</span>
         </button>
       </div>
     </div>
 
-    <!-- SENTENCE BUILDER TAB -->
+    <!-- SENTENCE BUILDER -->
     <SentenceBuilder v-if="studyTab === 'builder'" />
 
-    <!-- FLASHCARDS TAB -->
+    <!-- FLASHCARDS -->
     <template v-else>
-    <!-- Mode + HSK selector & progress -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
-          <button
-            v-for="item in [
-              { id: 'mixed', label: 'Микс' },
-              { id: 'review', label: 'Повтор' },
-              { id: 'new', label: 'Новые' },
-            ]"
-            :key="item.id"
-            type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-            :class="
-              !lessonSlug && mode === item.id
-                ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            "
-            @click="selectMode(item.id)"
-          >
-            {{ item.label }}
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
-          <button
-            v-for="lvl in [
-              { id: 'all', label: 'Все' },
-              { id: '1', label: 'HSK 1' },
-              { id: '2', label: 'HSK 2' },
-              { id: '3', label: 'HSK 3' },
-            ]"
-            :key="lvl.id"
-            type="button"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
-            :class="
-              !lessonSlug && selectedHsk === lvl.id
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            "
-            @click="selectHsk(lvl.id)"
-          >
-            {{ lvl.label }}
-          </button>
-        </div>
-      </div>
-
-      <div v-if="cards.length > 0 && !isDone" class="text-xs font-medium text-[var(--text-muted)]">
-        {{ Math.min(currentIndex + 1, cards.length) }} / {{ cards.length }}
-      </div>
-    </div>
-
-    <!-- Loading -->
-    <div v-if="loading" class="cozy-card p-12 text-center text-sm text-[var(--text-secondary)]">
-      Собираю карточки...
-    </div>
-
-    <!-- Empty queue -->
-    <div v-else-if="cards.length === 0" class="cozy-card p-8 text-center space-y-4">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-[var(--sage-soft)] text-[var(--sage)] flex items-center justify-center">
-        <CheckCircle2 class="w-7 h-7" />
-      </div>
-      <div>
-        <h2 class="text-lg font-bold">
-          {{ mode === 'review' ? 'На сейчас всё повторено!' : 'Карточек в этом режиме пока нет' }}
-        </h2>
-        <p class="text-sm text-[var(--text-secondary)] mt-1">
-          Можно выучить пару новых слов или порисовать иероглифы в прописях.
-        </p>
-      </div>
-      <div class="flex flex-wrap justify-center gap-2.5 pt-2">
-        <button type="button" class="cozy-btn cozy-btn-primary px-4 py-2.5 text-sm" @click="selectMode('new')">
-          <Sparkles class="w-4 h-4" />
-          Учить новые
-        </button>
-        <button type="button" class="cozy-btn cozy-btn-soft px-4 py-2.5 text-sm" @click="router.push({ name: 'writing' })">
-          <PenTool class="w-4 h-4" />
-          Открыть прописи
-        </button>
-      </div>
-    </div>
-
-    <!-- Session completed -->
-    <div v-else-if="isDone" class="cozy-card p-8 text-center space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-[var(--sage-soft)] text-[var(--sage)] flex items-center justify-center font-hanzi-serif text-3xl">
-        好
-      </div>
-      <div>
-        <h2 class="text-xl font-bold">Сессия завершена!</h2>
-        <p class="text-sm text-[var(--text-secondary)] mt-1">
-          Пройдено карточек: <strong>{{ completedCount }}</strong>. Отличный ритм!
-        </p>
-      </div>
-      <div class="flex flex-wrap justify-center gap-2.5 pt-2">
-        <button type="button" class="cozy-btn cozy-btn-primary px-5 py-2.5 text-sm" @click="loadQueue">
-          <RotateCw class="w-4 h-4" />
-          Ещё порцию
-        </button>
-        <button type="button" class="cozy-btn cozy-btn-soft px-5 py-2.5 text-sm" @click="router.push({ name: 'home' })">
-          На главную
-        </button>
-      </div>
-    </div>
-
-    <!-- Active Flashcard -->
-    <template v-else-if="currentCard">
-      <!-- Progress bar -->
-      <div class="h-1.5 rounded-full bg-[var(--bg-soft)] overflow-hidden">
-        <div
-          class="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-          :style="{ width: `${Math.round((currentIndex / cards.length) * 100)}%` }"
-        />
-      </div>
-
-      <div
-        class="cozy-card p-6 sm:p-8 min-h-[340px] flex flex-col justify-between transition"
-        :class="!revealed ? 'cursor-pointer' : ''"
-        @click="!revealed && revealCard()"
-      >
-        <div class="flex items-center justify-between text-xs text-[var(--text-muted)]">
-          <div class="flex items-center gap-2">
-            <span
-              v-if="currentCard.hsk_level"
-              class="px-2 py-0.5 rounded-md font-bold bg-[var(--bg-soft)] text-[var(--text-secondary)]"
-            >
-              HSK {{ currentCard.hsk_level }}
-            </span>
-            <span>{{ currentCard.lesson_title }}</span>
-          </div>
-          <span
-            class="px-2 py-0.5 rounded-full"
-            :class="currentCard.reps === 0 ? 'bg-[var(--amber-soft)] text-[var(--amber)]' : 'bg-[var(--bg-soft)]'"
-          >
-            {{ currentCard.reps === 0 ? 'Новое слово' : `Повторений: ${currentCard.reps}` }}
-          </span>
-        </div>
-
-        <!-- Front: adapts to Hanzi / Audio / RU->ZH mode -->
-        <div class="my-6 text-center space-y-4">
-          <!-- Mode 1: Hanzi (or revealed in any mode) -->
-          <template v-if="cardStyle === 'hanzi' || revealed">
-            <div class="font-hanzi text-6xl sm:text-7xl font-medium tracking-wide select-text">
-              {{ currentCard.hanzi }}
-            </div>
-
-            <div class="flex items-center justify-center gap-2">
-              <AudioButton :text="currentCard.hanzi" rate="normal" label="Озвучить" />
-              <AudioButton :text="currentCard.hanzi" rate="slow" label="0.7×" />
-            </div>
-          </template>
-
-          <!-- Mode 2: Audio-only listening challenge -->
-          <template v-else-if="cardStyle === 'audio'">
+      <!-- Queue filters & counter -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="chip-row">
             <button
+              v-for="item in [
+                { id: 'mixed', label: 'Микс' },
+                { id: 'review', label: 'Повтор' },
+                { id: 'new', label: 'Новые' },
+              ]"
+              :key="item.id"
               type="button"
-              class="w-24 h-24 mx-auto rounded-3xl bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#fffdf9] transition flex items-center justify-center shadow-sm cursor-pointer"
-              @click.stop="speak(currentCard.hanzi, 'normal')"
+              class="chip"
+              :class="!lessonSlug && mode === item.id ? 'is-active' : ''"
+              @click="selectMode(item.id)"
             >
-              <Volume2 class="w-10 h-10" />
+              {{ item.label }}
             </button>
-            <p class="text-sm font-medium text-[var(--text-secondary)]">
-              Послушай и вспомни значение слова
-            </p>
-            <div class="flex items-center justify-center gap-2">
-              <AudioButton :text="currentCard.hanzi" rate="normal" label="Ещё раз" />
-              <AudioButton :text="currentCard.hanzi" rate="slow" label="Медленно 0.7×" />
-            </div>
-          </template>
-
-          <!-- Mode 3: RU -> ZH active recall -->
-          <template v-else>
-            <p class="text-xs uppercase tracking-widest text-[var(--text-muted)]">Как сказать по-китайски?</p>
-            <div class="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] px-2">
-              {{ currentCard.translation }}
-            </div>
-            <p class="text-xs text-[var(--text-secondary)]">
-              Вспомни пиньинь, тон и представь иероглиф
-            </p>
-          </template>
-        </div>
-
-        <!-- Back: Reveal details -->
-        <div v-if="revealed" class="space-y-4 pt-5 border-t border-[var(--border-subtle)]">
-          <div class="text-center space-y-1">
-            <div class="text-2xl font-semibold">
-              <ToneText :pinyin="currentCard.pinyin" />
-            </div>
-            <div class="text-lg font-medium text-[var(--text-primary)]">
-              {{ currentCard.translation }}
-            </div>
           </div>
 
-          <div v-if="currentCard.radicals" class="text-xs text-center text-[var(--text-secondary)]">
-            <span class="px-2.5 py-1 rounded-lg bg-[var(--bg-soft)] inline-block">
-              Ключи: {{ currentCard.radicals }}
-            </span>
-          </div>
+          <span class="h-4 w-px bg-[var(--border-subtle)] hidden sm:inline-block" />
 
-          <div
-            v-if="currentCard.mnemonic"
-            class="rounded-xl bg-[var(--amber-soft)]/70 border border-[var(--border-subtle)] p-3.5 flex gap-2.5 text-xs sm:text-sm text-[var(--text-primary)]"
-          >
-            <Lightbulb class="w-4 h-4 shrink-0 text-[var(--amber)] mt-0.5" />
-            <span>{{ currentCard.mnemonic }}</span>
-          </div>
-
-          <div
-            v-if="currentCard.example_zh"
-            class="rounded-xl bg-[var(--bg-soft)] p-3.5 space-y-1.5"
-          >
-            <div class="flex items-start justify-between gap-2">
-              <p class="font-hanzi text-base font-medium">{{ currentCard.example_zh }}</p>
-              <AudioButton :text="currentCard.example_zh" compact />
-            </div>
-            <p class="text-xs">
-              <ToneText :pinyin="currentCard.example_pinyin" />
-            </p>
-            <p class="text-xs text-[var(--text-secondary)]">{{ currentCard.example_ru }}</p>
-          </div>
-
-          <div class="space-y-3 pt-1">
-            <PronunciationChecker :target-hanzi="currentCard.hanzi" compact />
-            <WordExplainBox :word-id="currentCard.id" />
-          </div>
-
-          <div class="flex justify-center pt-1">
+          <div class="chip-row">
             <button
+              v-for="lvl in [
+                { id: 'all', label: 'Все' },
+                { id: '1', label: 'HSK 1' },
+                { id: '2', label: 'HSK 2' },
+                { id: '3', label: 'HSK 3' },
+              ]"
+              :key="lvl.id"
               type="button"
-              class="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 cursor-pointer"
-              @click="router.push({ name: 'writing', query: { wordId: String(currentCard.id) } })"
+              class="chip"
+              :class="!lessonSlug && selectedHsk === lvl.id ? 'is-active' : ''"
+              @click="selectHsk(lvl.id)"
             >
-              <PenTool class="w-3.5 h-3.5" />
-              Потренировать написание этого слова
+              {{ lvl.label }}
             </button>
           </div>
         </div>
 
-        <!-- Tap hint when hidden -->
-        <div v-else class="text-center pt-4">
-          <button
-            type="button"
-            class="cozy-btn cozy-btn-primary w-full sm:w-auto px-8 py-3 text-sm"
-            @click.stop="revealCard"
-          >
-            Показать перевод и пиньинь
-          </button>
-          <p class="hidden sm:block text-[11px] text-[var(--text-muted)] mt-2">
-            Клавиши: Пробел — открыть · R — звук · S — медленно
+        <div v-if="cards.length > 0 && !isDone" class="font-mono-num text-[13px] text-[var(--text-muted)]">
+          {{ Math.min(currentIndex + 1, cards.length) }} / {{ cards.length }}
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div v-if="loading" class="surface p-12 text-center text-[15px] text-[var(--text-secondary)]">
+        Собираю карточки...
+      </div>
+
+      <!-- Empty queue -->
+      <div v-else-if="cards.length === 0" class="surface p-8 sm:p-10 text-center space-y-5">
+        <CheckCircle2 class="w-8 h-8 mx-auto text-[var(--sage)]" :stroke-width="1.6" />
+        <div class="space-y-1.5">
+          <h2 class="text-xl font-semibold">
+            {{ mode === 'review' ? 'На сейчас всё повторено' : 'Карточек в этом режиме пока нет' }}
+          </h2>
+          <p class="text-[15px] text-[var(--text-secondary)] max-w-md mx-auto">
+            Можно открыть порцию новых слов или порисовать иероглифы в прописях.
           </p>
         </div>
+        <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+          <button type="button" class="cozy-btn cozy-btn-primary h-11 px-5 text-[15px]" @click="selectMode('new')">
+            Учить новые слова
+          </button>
+          <button type="button" class="cozy-btn cozy-btn-soft h-11 px-5 text-[15px]" @click="router.push({ name: 'writing' })">
+            <PenTool class="w-4 h-4" :stroke-width="1.65" />
+            Открыть прописи
+          </button>
+        </div>
       </div>
 
-      <!-- SRS rating panel (advances to next card) -->
-      <div v-if="revealed" class="cozy-card p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--text-primary)]">
-            <span>
-              {{
-                currentCard.reps === 0
-                  ? 'Оцени слово — и откроется следующая карточка'
-                  : 'Насколько легко вспомнилось? Нажми — и пойдём дальше'
-              }}
+      <!-- Session completed -->
+      <div v-else-if="isDone" class="surface p-8 sm:p-10 text-center space-y-5">
+        <div class="font-hanzi-serif text-5xl text-[var(--sage)]">好</div>
+        <div class="space-y-1">
+          <h2 class="text-xl font-semibold">Сессия завершена</h2>
+          <p class="text-[15px] text-[var(--text-secondary)]">
+            Пройдено карточек: <strong class="font-mono-num text-[var(--text-primary)]">{{ completedCount }}</strong>
+          </p>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+          <button type="button" class="cozy-btn cozy-btn-primary h-11 px-5 text-[15px]" @click="loadQueue">
+            <RotateCw class="w-4 h-4" :stroke-width="1.65" />
+            Ещё порцию
+          </button>
+          <button type="button" class="cozy-btn cozy-btn-soft h-11 px-5 text-[15px]" @click="router.push({ name: 'home' })">
+            На главную
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Archival Index Card -->
+      <template v-else-if="currentCard">
+        <div class="h-[2px] bg-[var(--border-subtle)] overflow-hidden">
+          <div
+            class="h-full bg-[var(--accent)] transition-all duration-300"
+            :style="{ width: `${Math.round((currentIndex / cards.length) * 100)}%` }"
+          />
+        </div>
+
+        <article
+          class="surface p-6 sm:p-9 min-h-[360px] flex flex-col justify-between"
+          :class="!revealed ? 'cursor-pointer' : ''"
+          @click="!revealed && revealCard()"
+        >
+          <!-- Card meta row -->
+          <div class="flex items-center justify-between gap-2 text-[13px] text-[var(--text-muted)]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span v-if="currentCard.hsk_level" class="font-mono-num text-[var(--text-primary)] font-medium">
+                HSK {{ currentCard.hsk_level }}
+              </span>
+              <span v-if="currentCard.hsk_level">·</span>
+              <span class="truncate">{{ currentCard.lesson_title }}</span>
+            </div>
+            <span class="font-mono-num shrink-0">
+              {{ currentCard.reps === 0 ? 'новое' : `повторов: ${currentCard.reps}` }}
             </span>
-            <ArrowRight class="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
           </div>
 
-          <button
-            type="button"
-            class="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-            title="Как работают интервалы повторения?"
-            @click="showSrsHint = !showSrsHint"
+          <!-- Front Prompt -->
+          <div class="my-8 text-center space-y-5">
+            <template v-if="cardStyle === 'hanzi' || revealed">
+              <div class="font-hanzi-serif text-[68px] sm:text-[84px] leading-none tracking-wide select-text">
+                {{ currentCard.hanzi }}
+              </div>
+              <div class="flex items-center justify-center gap-2">
+                <AudioButton :text="currentCard.hanzi" rate="normal" label="Озвучить" />
+                <AudioButton :text="currentCard.hanzi" rate="slow" label="0.7×" />
+              </div>
+            </template>
+
+            <template v-else-if="cardStyle === 'audio'">
+              <button
+                type="button"
+                class="w-20 h-20 mx-auto rounded-full border border-[var(--border-strong)] bg-[var(--bg-page)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition flex items-center justify-center cursor-pointer"
+                @click.stop="speak(currentCard.hanzi, 'normal')"
+              >
+                <Volume2 class="w-8 h-8" :stroke-width="1.6" />
+              </button>
+              <p class="text-[15px] text-[var(--text-secondary)]">
+                Послушай и вспомни значение слова
+              </p>
+              <div class="flex items-center justify-center gap-2">
+                <AudioButton :text="currentCard.hanzi" rate="normal" label="Ещё раз" />
+                <AudioButton :text="currentCard.hanzi" rate="slow" label="0.7×" />
+              </div>
+            </template>
+
+            <template v-else>
+              <p class="text-[13px] text-[var(--text-muted)]">Как сказать по-китайски?</p>
+              <div class="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] px-2">
+                {{ currentCard.translation }}
+              </div>
+              <p class="text-[14px] text-[var(--text-secondary)]">
+                Вспомни пиньинь, тон и иероглиф
+              </p>
+            </template>
+          </div>
+
+          <!-- Back: Clean hairline sections (no nested boxes inside boxes) -->
+          <div v-if="revealed" class="space-y-5 pt-6 border-t border-[var(--border-subtle)]">
+            <div class="text-center space-y-1">
+              <div class="text-2xl font-medium">
+                <ToneText :pinyin="currentCard.pinyin" />
+              </div>
+              <div class="text-[18px] text-[var(--text-primary)]">
+                {{ currentCard.translation }}
+              </div>
+            </div>
+
+            <div
+              v-if="currentCard.radicals || currentCard.mnemonic"
+              class="border-l-2 border-[var(--amber)] pl-4 space-y-1.5 text-[14px]"
+            >
+              <p v-if="currentCard.radicals" class="text-[var(--text-secondary)]">
+                <span class="font-medium text-[var(--text-primary)]">Ключи:</span> {{ currentCard.radicals }}
+              </p>
+              <p v-if="currentCard.mnemonic" class="text-[var(--text-primary)]">
+                {{ currentCard.mnemonic }}
+              </p>
+            </div>
+
+            <div
+              v-if="currentCard.example_zh"
+              class="pt-4 border-t border-[var(--border-subtle)] space-y-1"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <p class="font-hanzi text-[18px]">{{ currentCard.example_zh }}</p>
+                <AudioButton :text="currentCard.example_zh" compact />
+              </div>
+              <p class="text-[14px]">
+                <ToneText :pinyin="currentCard.example_pinyin" />
+              </p>
+              <p class="text-[14px] text-[var(--text-secondary)]">{{ currentCard.example_ru }}</p>
+            </div>
+
+            <div class="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <PronunciationChecker :target-hanzi="currentCard.hanzi" compact />
+                <button
+                  type="button"
+                  class="cozy-btn cozy-btn-soft px-3 py-1.5 text-[13px]"
+                  @click="router.push({ name: 'writing', query: { wordId: String(currentCard.id) } })"
+                >
+                  <PenTool class="w-3.5 h-3.5" :stroke-width="1.65" />
+                  Пропись
+                </button>
+              </div>
+              <WordExplainBox :word-id="currentCard.id" />
+            </div>
+          </div>
+
+          <!-- Reveal action -->
+          <div v-else class="text-center pt-4">
+            <button
+              type="button"
+              class="cozy-btn cozy-btn-primary w-full sm:w-auto h-11 px-8 text-[15px]"
+              @click.stop="revealCard"
+            >
+              Показать перевод и пиньинь
+            </button>
+            <p class="hidden sm:block text-[13px] text-[var(--text-muted)] mt-2.5">
+              Пробел — открыть · R — звук · S — медленно
+            </p>
+          </div>
+        </article>
+
+        <!-- SRS Rating Strip (clean architectural buttons, top 2px indicator) -->
+        <div v-if="revealed" class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[14px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5">
+              <span>
+                {{
+                  currentCard.reps === 0
+                    ? 'Оцени слово — и откроется следующая карточка'
+                    : 'Насколько легко вспомнилось?'
+                }}
+              </span>
+              <ArrowRight class="w-3.5 h-3.5 text-[var(--accent)]" :stroke-width="1.8" />
+            </p>
+
+            <button
+              type="button"
+              class="text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+              @click="showSrsHint = !showSrsHint"
+            >
+              <HelpCircle class="w-3.5 h-3.5" :stroke-width="1.65" />
+              <span class="hidden sm:inline">Зачем время?</span>
+            </button>
+          </div>
+
+          <p
+            v-if="showSrsHint"
+            class="text-[13px] text-[var(--text-secondary)] border-l-2 border-[var(--border-strong)] pl-3.5 py-1"
           >
-            <HelpCircle class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">Зачем время?</span>
-          </button>
+            Подпись под кнопкой показывает, когда мы снова напомним это слово. Сложные вернутся быстрее, знакомые — позже.
+          </p>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button
+              type="button"
+              :disabled="submitting"
+              class="cozy-btn flex-col py-3.5 px-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-t-2 border-t-[var(--tone-1)] hover:border-[var(--tone-1)]"
+              @click="rateCard('again')"
+            >
+              <span class="text-[15px] font-semibold text-[var(--tone-1)]">Не помню</span>
+              <span class="font-mono-num text-[12px] text-[var(--text-muted)]">
+                {{ currentCard.intervalPreview?.again ?? 'через 10 мин' }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              :disabled="submitting"
+              class="cozy-btn flex-col py-3.5 px-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-t-2 border-t-[var(--amber)] hover:border-[var(--amber)]"
+              @click="rateCard('hard')"
+            >
+              <span class="text-[15px] font-semibold text-[var(--amber)]">Сложно</span>
+              <span class="font-mono-num text-[12px] text-[var(--text-muted)]">
+                {{ currentCard.intervalPreview?.hard ?? 'через 12 часов' }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              :disabled="submitting"
+              class="cozy-btn flex-col py-3.5 px-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-t-2 border-t-[var(--sage)] hover:border-[var(--sage)]"
+              @click="rateCard('good')"
+            >
+              <span class="text-[15px] font-semibold text-[var(--sage)]">Помню</span>
+              <span class="font-mono-num text-[12px] text-[var(--text-muted)]">
+                {{ currentCard.intervalPreview?.good ?? 'через 1 день' }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              :disabled="submitting"
+              class="cozy-btn flex-col py-3.5 px-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] border-t-2 border-t-[var(--tone-3)] hover:border-[var(--tone-3)]"
+              @click="rateCard('easy')"
+            >
+              <span class="text-[15px] font-semibold text-[var(--tone-3)]">Легко</span>
+              <span class="font-mono-num text-[12px] text-[var(--text-muted)]">
+                {{ currentCard.intervalPreview?.easy ?? 'через 3 дня' }}
+              </span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between text-[13px] text-[var(--text-muted)]">
+            <span class="hidden sm:inline">Клавиши 1–4 для быстрой оценки</span>
+            <button
+              type="button"
+              class="ml-auto hover:text-[var(--text-primary)] transition cursor-pointer"
+              @click="skipCard"
+            >
+              Пропустить без оценки →
+            </button>
+          </div>
         </div>
-
-        <p
-          v-if="showSrsHint"
-          class="text-xs text-[var(--text-secondary)] bg-[var(--bg-soft)] rounded-xl px-3.5 py-2.5 leading-relaxed"
-        >
-          Подпись под кнопкой показывает, <strong>когда мы снова покажем это слово</strong>.
-          Сложные слова вернутся быстро, чтобы закрепиться, а знакомые — позже, чтобы не тратить время на то, что ты уже помнишь.
-        </p>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <button
-            type="button"
-            :disabled="submitting"
-            class="cozy-btn flex-col py-3 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--accent-soft)]/55 hover:bg-[var(--accent-soft)] hover:border-[var(--tone-1)] shadow-xs"
-            @click="rateCard('again')"
-          >
-            <span class="text-sm font-bold text-[var(--tone-1)]">Не помню</span>
-            <span class="text-[11px] text-[var(--text-secondary)]">
-              {{ currentCard.intervalPreview?.again ?? 'через 10 мин' }}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="submitting"
-            class="cozy-btn flex-col py-3 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--amber-soft)]/60 hover:bg-[var(--amber-soft)] hover:border-[var(--amber)] shadow-xs"
-            @click="rateCard('hard')"
-          >
-            <span class="text-sm font-bold text-[var(--amber)]">Сложно</span>
-            <span class="text-[11px] text-[var(--text-secondary)]">
-              {{ currentCard.intervalPreview?.hard ?? 'через 12 часов' }}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="submitting"
-            class="cozy-btn flex-col py-3 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--sage-soft)]/70 hover:bg-[var(--sage-soft)] hover:border-[var(--sage)] shadow-xs"
-            @click="rateCard('good')"
-          >
-            <span class="text-sm font-bold text-[var(--sage)]">Помню</span>
-            <span class="text-[11px] text-[var(--text-secondary)]">
-              {{ currentCard.intervalPreview?.good ?? 'через 1 день' }}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="submitting"
-            class="cozy-btn flex-col py-3 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-soft)] hover:bg-[var(--bg-muted)] hover:border-[var(--tone-3)] shadow-xs"
-            @click="rateCard('easy')"
-          >
-            <span class="text-sm font-bold text-[var(--tone-3)]">Легко</span>
-            <span class="text-[11px] text-[var(--text-secondary)]">
-              {{ currentCard.intervalPreview?.easy ?? 'через 3 дня' }}
-            </span>
-          </button>
-        </div>
-
-        <div class="flex items-center justify-between pt-1 text-[11px] text-[var(--text-muted)]">
-          <span class="hidden sm:inline">Клавиши 1–4 для быстрой оценки</span>
-          <button
-            type="button"
-            class="ml-auto hover:text-[var(--text-primary)] transition cursor-pointer"
-            @click="skipCard"
-          >
-            Пропустить без оценки →
-          </button>
-        </div>
-      </div>
-    </template>
+      </template>
     </template>
   </div>
 </template>

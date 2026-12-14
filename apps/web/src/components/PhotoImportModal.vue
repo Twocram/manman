@@ -8,7 +8,6 @@ import {
   Loader2,
   PenTool,
   RefreshCw,
-  Sparkles,
   X,
 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
@@ -153,31 +152,29 @@ watch(
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
+    class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
     @click.self="close"
   >
     <div
-      class="cozy-card w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none sm:rounded-3xl p-5 sm:p-6 pb-8 sm:pb-6 space-y-4"
+      class="surface w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain rounded-b-none rounded-t-[var(--r-lg)] sm:rounded-[var(--r-lg)] p-6 pb-8 sm:pb-6 space-y-5"
       style="-webkit-overflow-scrolling: touch"
     >
       <!-- Header -->
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold flex items-center gap-2">
-            <Sparkles class="w-4 h-4 text-[var(--accent)]" />
-            <span>Слова из фото</span>
-          </h2>
-          <p class="text-xs text-[var(--text-secondary)] mt-0.5">
+          <h2 class="text-[20px] font-semibold">Слова из фото</h2>
+          <p class="text-[14px] text-[var(--text-secondary)] mt-0.5">
             Сфотографируй учебник, конспект или скриншот — слова подтянутся сами
           </p>
         </div>
 
         <button
           type="button"
-          class="p-2 rounded-xl bg-[var(--bg-soft)] text-[var(--text-secondary)] cursor-pointer shrink-0"
+          class="w-9 h-9 rounded-[var(--r-btn)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer shrink-0"
+          aria-label="Закрыть"
           @click="close"
         >
-          <X class="w-4 h-4" />
+          <X class="w-4 h-4" :stroke-width="1.65" />
         </button>
       </div>
 
@@ -202,40 +199,40 @@ watch(
       <template v-if="phase === 'pick'">
         <div
           v-if="aiStatus && !aiStatus.configured"
-          class="rounded-2xl bg-[var(--amber-soft)] text-[var(--amber)] p-4 text-xs leading-relaxed"
+          class="border-l-2 border-[var(--amber)] pl-4 py-1 text-[14px] text-[var(--text-secondary)] leading-relaxed"
         >
-          На сервере ещё не задан ключ Groq (<code>AI_API_KEY</code> в <code>.env</code>). Как только ключ будет добавлен, распознавание фото заработает сразу!
+          На сервере ещё не задан ключ Groq (<code>AI_API_KEY</code> в <code>.env</code>). Как только ключ будет добавлен, распознавание фото заработает сразу.
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
-            class="cozy-btn cozy-btn-primary py-4 px-4 rounded-2xl flex-col gap-2"
+            class="cozy-btn cozy-btn-primary py-4 px-4 rounded-[var(--r-md)] flex-col gap-2"
             :disabled="aiStatus !== null && !aiStatus.configured"
             @click="cameraInputRef?.click()"
           >
-            <Camera class="w-6 h-6" />
-            <span class="text-sm">Снять фото</span>
+            <Camera class="w-5 h-5" :stroke-width="1.65" />
+            <span class="text-[14px]">Снять фото</span>
           </button>
 
           <button
             type="button"
-            class="cozy-btn cozy-btn-soft py-4 px-4 rounded-2xl flex-col gap-2"
+            class="cozy-btn cozy-btn-soft py-4 px-4 rounded-[var(--r-md)] flex-col gap-2"
             :disabled="aiStatus !== null && !aiStatus.configured"
             @click="fileInputRef?.click()"
           >
-            <ImagePlus class="w-6 h-6 text-[var(--accent)]" />
-            <span class="text-sm">Выбрать из галереи</span>
+            <ImagePlus class="w-5 h-5 text-[var(--accent)]" :stroke-width="1.65" />
+            <span class="text-[14px]">Выбрать из галереи</span>
           </button>
         </div>
 
-        <p v-if="errorMsg" class="text-xs text-[var(--tone-1)] bg-[var(--accent-soft)] rounded-xl p-3">
+        <p v-if="errorMsg" class="text-[13px] text-[var(--tone-1)] border-l-2 border-[var(--tone-1)] pl-3 py-1">
           {{ errorMsg }}
         </p>
 
         <p
           v-if="aiStatus && aiStatus.configured"
-          class="text-xs text-[var(--text-muted)] pt-1"
+          class="text-[13px] text-[var(--text-muted)]"
         >
           Поддерживаются печатный текст, скриншоты и аккуратный почерк
         </p>
@@ -248,12 +245,12 @@ watch(
             v-if="previewUrl"
             :src="previewUrl"
             alt="Фото"
-            class="w-full max-h-52 object-contain rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-soft)]"
+            class="w-full max-h-52 object-contain rounded-[var(--r-md)] border border-[var(--border-subtle)] bg-[var(--bg-page)]"
           />
           <div class="flex flex-col items-center gap-2">
-            <Loader2 class="w-7 h-7 text-[var(--accent)] animate-spin" />
-            <p class="text-sm font-semibold">Распознаю иероглифы...</p>
-            <p class="text-xs text-[var(--text-secondary)]">
+            <Loader2 class="w-6 h-6 text-[var(--accent)] animate-spin" :stroke-width="1.65" />
+            <p class="text-[15px] font-medium">Распознаю иероглифы...</p>
+            <p class="text-[13px] text-[var(--text-secondary)]">
               Подбираю пиньинь с тонами, перевод, мнемоники и примеры
             </p>
           </div>
@@ -263,15 +260,15 @@ watch(
       <!-- PHASE 3: REVIEW & SELECT -->
       <template v-else-if="phase === 'review'">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-xs text-[var(--text-secondary)]">
-            Найдено слов: <strong>{{ extractedWords.length }}</strong> · отметь нужные
+          <p class="text-[13px] text-[var(--text-secondary)]">
+            Найдено слов: <strong class="font-mono-num text-[var(--text-primary)]">{{ extractedWords.length }}</strong> · отметь нужные
           </p>
           <button
             type="button"
-            class="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] inline-flex items-center gap-1 cursor-pointer"
+            class="text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] inline-flex items-center gap-1 cursor-pointer"
             @click="resetState"
           >
-            <RefreshCw class="w-3.5 h-3.5" />
+            <RefreshCw class="w-3.5 h-3.5" :stroke-width="1.65" />
             Другое фото
           </button>
         </div>
@@ -280,11 +277,11 @@ watch(
           <div
             v-for="(word, idx) in extractedWords"
             :key="idx"
-            class="rounded-2xl border p-3.5 transition space-y-2"
+            class="rounded-[var(--r-md)] border p-3.5 transition-colors space-y-2"
             :class="
               word.selected
-                ? 'bg-[var(--bg-page)] border-[var(--accent)]/60'
-                : 'bg-[var(--bg-soft)]/50 border-[var(--border-subtle)] opacity-75'
+                ? 'bg-[var(--bg-page)] border-[var(--border-strong)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] opacity-65'
             "
           >
             <div class="flex items-start justify-between gap-2.5">
@@ -294,31 +291,31 @@ watch(
                 @click="word.selected = !word.selected"
               >
                 <span
-                  class="mt-1 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition"
+                  class="mt-1 w-5 h-5 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors"
                   :class="
                     word.selected
                       ? 'bg-[var(--accent)] border-[var(--accent)] text-[#fffdf9]'
                       : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                   "
                 >
-                  <Check v-if="word.selected" class="w-3.5 h-3.5" />
+                  <Check v-if="word.selected" class="w-3.5 h-3.5" :stroke-width="2" />
                 </span>
 
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-baseline gap-2">
-                    <span class="font-hanzi text-2xl font-medium">{{ word.hanzi }}</span>
-                    <span class="text-sm font-semibold">
+                    <span class="font-hanzi-serif text-[24px] leading-none">{{ word.hanzi }}</span>
+                    <span class="text-[14px] font-medium">
                       <ToneText :pinyin="word.pinyin" />
                     </span>
                     <span
                       v-if="word.alreadyExists"
-                      class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--sage-soft)] text-[var(--sage)]"
+                      class="text-[12px] font-medium text-[var(--sage)]"
                     >
-                      Уже в словаре
+                      · уже в словаре
                     </span>
                   </div>
-                  <p class="text-sm text-[var(--text-primary)] mt-0.5">{{ word.translation }}</p>
-                  <p v-if="word.mnemonic" class="text-xs text-[var(--text-secondary)] mt-1">
+                  <p class="text-[14px] text-[var(--text-primary)] mt-1">{{ word.translation }}</p>
+                  <p v-if="word.mnemonic" class="text-[13px] text-[var(--text-secondary)] mt-0.5">
                     {{ word.mnemonic }}
                   </p>
                 </div>
@@ -328,43 +325,43 @@ watch(
             </div>
 
             <!-- Quick inline edit when selected -->
-            <div v-if="word.selected" class="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-[var(--border-subtle)]/70">
+            <div v-if="word.selected" class="grid grid-cols-2 gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
               <input
                 v-model="word.pinyin"
                 placeholder="Пиньинь"
-                class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+                class="h-9 px-2.5 rounded-[var(--r-sm)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
               />
               <input
                 v-model="word.translation"
                 placeholder="Перевод"
-                class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+                class="h-9 px-2.5 rounded-[var(--r-sm)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[13px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-[var(--text-secondary)]">
+          <label class="block text-[13px] font-medium text-[var(--text-secondary)]">
             Папка / набор (необязательно)
           </label>
           <input
             v-model="deckName"
             list="manman-custom-decks"
             placeholder="Мои слова (или напр. «Урок 4», «Меню в кафе»)"
-            class="w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+            class="w-full h-10 px-3.5 rounded-[var(--r-btn)] bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[14px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
           />
           <datalist id="manman-custom-decks">
             <option v-for="d in existingDecks" :key="d" :value="d" />
           </datalist>
         </div>
 
-        <p v-if="errorMsg" class="text-xs text-[var(--tone-1)]">{{ errorMsg }}</p>
+        <p v-if="errorMsg" class="text-[13px] text-[var(--tone-1)]">{{ errorMsg }}</p>
 
         <div class="sticky bottom-0 pt-2 bg-[var(--bg-surface)]">
           <button
             type="button"
             :disabled="selectedCount === 0 || saving"
-            class="cozy-btn cozy-btn-primary w-full py-3 text-sm disabled:opacity-50"
+            class="cozy-btn cozy-btn-primary w-full h-11 text-[14px] disabled:opacity-50"
             @click="saveSelected"
           >
             {{
@@ -379,19 +376,17 @@ watch(
       <!-- PHASE 4: DONE -->
       <template v-else-if="phase === 'done'">
         <div class="py-4 text-center space-y-4">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-[var(--sage-soft)] text-[var(--sage)] flex items-center justify-center">
-            <CheckCircle2 class="w-7 h-7" />
-          </div>
+          <CheckCircle2 class="w-10 h-10 mx-auto text-[var(--sage)]" :stroke-width="1.65" />
           <div>
-            <h3 class="text-lg font-bold">Добавлено слов: {{ savedCount }}</h3>
-            <p class="text-xs text-[var(--text-secondary)] mt-1">
-              Сохранено в «{{ savedDeckTitle }}» — с озвучкой, карточками и прописями!
+            <h3 class="text-[20px] font-semibold">Добавлено слов: {{ savedCount }}</h3>
+            <p class="text-[14px] text-[var(--text-secondary)] mt-1">
+              Сохранено в «{{ savedDeckTitle }}» — с озвучкой, карточками и прописями
             </p>
           </div>
           <div class="flex flex-wrap justify-center gap-2 pt-1">
             <button
               type="button"
-              class="cozy-btn cozy-btn-primary px-4 py-2.5 text-xs sm:text-sm"
+              class="cozy-btn cozy-btn-primary h-10 px-4 text-[14px]"
               @click="
                 () => {
                   const slug = savedDeckSlug;
@@ -400,12 +395,12 @@ watch(
                 }
               "
             >
-              <Layers class="w-4 h-4" />
+              <Layers class="w-4 h-4" :stroke-width="1.65" />
               Учить карточки
             </button>
             <button
               type="button"
-              class="cozy-btn cozy-btn-soft px-4 py-2.5 text-xs sm:text-sm"
+              class="cozy-btn cozy-btn-soft h-10 px-4 text-[14px]"
               @click="
                 () => {
                   const slug = savedDeckSlug;
@@ -414,7 +409,7 @@ watch(
                 }
               "
             >
-              <PenTool class="w-4 h-4" />
+              <PenTool class="w-4 h-4" :stroke-width="1.65" />
               Прописи
             </button>
           </div>
