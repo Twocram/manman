@@ -228,21 +228,21 @@ onMounted(() => {
       <button
         type="button"
         class="cozy-card p-5 text-left transition hover:border-[var(--accent)] active:scale-[0.99] cursor-pointer group"
-        @click="router.push({ name: 'dialogues' })"
+        @click="router.push({ name: 'dialogues', query: { tab: 'reading' } })"
       >
         <div class="flex items-center justify-between mb-3">
           <span class="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
             <MessageCircle class="w-5 h-5" />
           </span>
           <span class="text-xs font-medium text-[var(--text-muted)]">
-            HSK 1–3
+            HSK 1–3 · AI
           </span>
         </div>
         <h2 class="text-base font-bold group-hover:text-[var(--accent)] transition-colors">
-          Диалоги с озвучкой
+          Диалоги, чтение и AI-чат
         </h2>
         <p class="text-xs text-[var(--text-secondary)] mt-1">
-          Жизненные сценки: слушай целиком или по репликам, скрывай перевод
+          Мини-истории с переводом по тапу, сценки и живой AI-собеседник
         </p>
       </button>
 

@@ -14,13 +14,18 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, type DialogueItem } from '@/api/client';
 import AiDialogueChat from '@/components/AiDialogueChat.vue';
 import AudioButton from '@/components/AudioButton.vue';
+import GradedReader from '@/components/GradedReader.vue';
 import PronunciationChecker from '@/components/PronunciationChecker.vue';
 import ToneText from '@/components/ToneText.vue';
 import { useSpeech } from '@/composables/useSpeech';
+import { useRoute } from 'vue-router';
 
+const route = useRoute();
 const { speak, stop } = useSpeech();
 
-const sectionTab = ref<'presets' | 'ai'>('presets');
+const sectionTab = ref<'presets' | 'reading' | 'ai'>(
+  route.query.tab === 'reading' ? 'reading' : route.query.tab === 'ai' ? 'ai' : 'presets'
+);
 const selectedHsk = ref('all');
 const dialogues = ref<DialogueItem[]>([]);
 const activeDialogue = ref<DialogueItem | null>(null);
@@ -117,14 +122,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-4">
-    <!-- Top Section Switcher (Ready-made Dialogues vs Interactive AI Partner) -->
+    <!-- Top Section Switcher (Ready-made Dialogues vs Reading Stories vs AI Partner) -->
     <div
       v-if="!activeDialogue"
-      class="flex items-center gap-1.5 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit"
+      class="flex flex-wrap items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit"
     >
       <button
         type="button"
-        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+        class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
         :class="
           sectionTab === 'presets'
             ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
@@ -132,11 +137,23 @@ onBeforeUnmount(() => {
         "
         @click="sectionTab = 'presets'"
       >
-        Готовые диалоги
+        Диалоги
       </button>
       <button
         type="button"
-        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-1.5"
+        class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+        :class="
+          sectionTab === 'reading'
+            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+            : 'text-[var(--text-secondary)]'
+        "
+        @click="sectionTab = 'reading'"
+      >
+        Чтение
+      </button>
+      <button
+        type="button"
+        class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-1.5"
         :class="
           sectionTab === 'ai'
             ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
@@ -145,12 +162,15 @@ onBeforeUnmount(() => {
         @click="sectionTab = 'ai'"
       >
         <Sparkles class="w-3.5 h-3.5" />
-        AI-собеседник
+        AI-чат
       </button>
     </div>
 
+    <!-- GRADED READER STORIES TAB -->
+    <GradedReader v-if="!activeDialogue && sectionTab === 'reading'" />
+
     <!-- AI DIALOGUE PRACTICE TAB -->
-    <AiDialogueChat v-if="!activeDialogue && sectionTab === 'ai'" />
+    <AiDialogueChat v-else-if="!activeDialogue && sectionTab === 'ai'" />
 
     <!-- LIST VIEW -->
     <template v-else-if="!activeDialogue">

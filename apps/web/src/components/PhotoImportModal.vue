@@ -26,7 +26,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
-  imported: [count: number];
+  imported: [payload: { count: number; deckSlug: string }];
 }>();
 
 const router = useRouter();
@@ -48,14 +48,23 @@ interface SelectableWord extends ExtractedWord {
 }
 
 const extractedWords = ref<SelectableWord[]>([]);
+const deckName = ref('');
+const existingDecks = ref<string[]>([]);
 const saving = ref(false);
 const savedCount = ref(0);
+const savedDeckSlug = ref('custom');
+const savedDeckTitle = ref('Мои слова');
 
 const selectedCount = computed(() => extractedWords.value.filter((w) => w.selected).length);
 
 async function loadStatus() {
   try {
-    aiStatus.value = await api.getAiStatus();
+    const [status, customLessons] = await Promise.all([
+      api.getAiStatus(),
+      api.getLessons('custom').catch(() => ({ lessons: [] })),
+    ]);
+    aiStatus.value = status;
+    existingDecks.value = customLessons.lessons.map((l) => l.title);
   } catch {
     aiStatus.value = null;
   }
@@ -67,6 +76,8 @@ function resetState() {
   errorMsg.value = '';
   phase.value = 'pick';
   savedCount.value = 0;
+  savedDeckSlug.value = 'custom';
+  savedDeckTitle.value = 'Мои слова';
   if (fileInputRef.value) fileInputRef.value.value = '';
   if (cameraInputRef.value) cameraInputRef.value.value = '';
 }
@@ -110,11 +121,13 @@ async function saveSelected() {
   saving.value = true;
   errorMsg.value = '';
   try {
-    const res = await api.createWordsBatch(chosen);
+    const res = await api.createWordsBatch(chosen, deckName.value.trim() || undefined);
     savedCount.value = res.addedCount;
+    savedDeckSlug.value = res.deckSlug;
+    savedDeckTitle.value = res.deckTitle;
     phase.value = 'done';
     store.loadToday();
-    emit('imported', res.addedCount);
+    emit('imported', { count: res.addedCount, deckSlug: res.deckSlug });
   } catch (err) {
     errorMsg.value = err instanceof Error ? err.message : 'Не удалось сохранить слова';
   } finally {
@@ -330,6 +343,21 @@ watch(
           </div>
         </div>
 
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-[var(--text-secondary)]">
+            Папка / набор (необязательно)
+          </label>
+          <input
+            v-model="deckName"
+            list="manman-custom-decks"
+            placeholder="Мои слова (или напр. «Урок 4», «Меню в кафе»)"
+            class="w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs focus:outline-none focus:border-[var(--accent)]"
+          />
+          <datalist id="manman-custom-decks">
+            <option v-for="d in existingDecks" :key="d" :value="d" />
+          </datalist>
+        </div>
+
         <p v-if="errorMsg" class="text-xs text-[var(--tone-1)]">{{ errorMsg }}</p>
 
         <div class="sticky bottom-0 pt-2 bg-[var(--bg-surface)]">
@@ -342,7 +370,7 @@ watch(
             {{
               saving
                 ? 'Сохраняю...'
-                : `Добавить в «Мои слова» (${selectedCount})`
+                : `Добавить в «${deckName.trim() || 'Мои слова'}» (${selectedCount})`
             }}
           </button>
         </div>
@@ -357,7 +385,7 @@ watch(
           <div>
             <h3 class="text-lg font-bold">Добавлено слов: {{ savedCount }}</h3>
             <p class="text-xs text-[var(--text-secondary)] mt-1">
-              Они уже в «Моих словах» — с озвучкой, карточками и прописями!
+              Сохранено в «{{ savedDeckTitle }}» — с озвучкой, карточками и прописями!
             </p>
           </div>
           <div class="flex flex-wrap justify-center gap-2 pt-1">
@@ -366,8 +394,9 @@ watch(
               class="cozy-btn cozy-btn-primary px-4 py-2.5 text-xs sm:text-sm"
               @click="
                 () => {
+                  const slug = savedDeckSlug;
                   close();
-                  router.push({ name: 'study', query: { mode: 'lesson', lesson: 'custom' } });
+                  router.push({ name: 'study', query: { mode: 'lesson', lesson: slug } });
                 }
               "
             >
@@ -379,8 +408,9 @@ watch(
               class="cozy-btn cozy-btn-soft px-4 py-2.5 text-xs sm:text-sm"
               @click="
                 () => {
+                  const slug = savedDeckSlug;
                   close();
-                  router.push({ name: 'writing', query: { lesson: 'custom' } });
+                  router.push({ name: 'writing', query: { lesson: slug } });
                 }
               "
             >

@@ -4,12 +4,15 @@ import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
+import ToneText from '@/components/ToneText.vue';
 import { useSpeech } from '@/composables/useSpeech';
 import { useAppStore } from '@/stores/app';
 import {
   BEGINNER_PINYIN_GROUPS,
+  TONE_PAIR_QUIZ_POOL,
   TONE_QUIZ_POOL,
   type PinyinGroupItem,
+  type TonePairQuizItem,
   type ToneQuizItem,
 } from '@/utils/pinyin';
 
@@ -20,9 +23,16 @@ const { speak } = useSpeech();
 const activeTab = ref<'chart' | 'quiz'>(route.query.tab === 'quiz' ? 'quiz' : 'chart');
 const selectedSyllable = ref<PinyinGroupItem>(BEGINNER_PINYIN_GROUPS[0]!.items[0]!);
 
-// Tone quiz state
+// Tone quiz state (single syllable vs tone pairs)
+const quizMode = ref<'single' | 'pair'>('single');
 const currentQuiz = ref<ToneQuizItem>(pickRandomQuiz());
 const pickedTone = ref<number | null>(null);
+
+const currentPair = ref<TonePairQuizItem>(pickRandomPair());
+const pickedPair = ref<[number | null, number | null]>([null, null]);
+const pairEvaluated = ref(false);
+const pairCorrect = ref(false);
+
 const quizStreak = ref(0);
 const quizCorrect = ref(0);
 const quizTotal = ref(0);
@@ -37,6 +47,51 @@ const TONE_INFO = [
 function pickRandomQuiz(exclude?: string): ToneQuizItem {
   const candidates = TONE_QUIZ_POOL.filter((item) => item.char !== exclude);
   return candidates[Math.floor(Math.random() * candidates.length)] ?? TONE_QUIZ_POOL[0]!;
+}
+
+function pickRandomPair(exclude?: string): TonePairQuizItem {
+  const candidates = TONE_PAIR_QUIZ_POOL.filter((item) => item.word !== exclude);
+  return candidates[Math.floor(Math.random() * candidates.length)] ?? TONE_PAIR_QUIZ_POOL[0]!;
+}
+
+async function selectPairTone(slot: 0 | 1, toneNum: 1 | 2 | 3 | 4) {
+  if (pairEvaluated.value) return;
+  const next: [number | null, number | null] = [...pickedPair.value];
+  next[slot] = toneNum;
+  pickedPair.value = next;
+
+  if (next[0] !== null && next[1] !== null) {
+    pairEvaluated.value = true;
+    const target = currentPair.value.tones;
+    const spoken = currentPair.value.spokenTones;
+    const matchesLexical = next[0] === target[0] && next[1] === target[1];
+    const matchesSpoken = spoken ? next[0] === spoken[0] && next[1] === spoken[1] : false;
+    const isRight = matchesLexical || matchesSpoken;
+    pairCorrect.value = isRight;
+
+    quizTotal.value += 1;
+    if (isRight) {
+      quizCorrect.value += 1;
+      quizStreak.value += 1;
+    } else {
+      quizStreak.value = 0;
+    }
+
+    try {
+      await api.submitTone(isRight);
+      store.loadToday();
+    } catch {
+      // non-fatal offline
+    }
+  }
+}
+
+function nextPair() {
+  pickedPair.value = [null, null];
+  pairEvaluated.value = false;
+  pairCorrect.value = false;
+  currentPair.value = pickRandomPair(currentPair.value.word);
+  speak(currentPair.value.word, 'normal');
 }
 
 function selectSyllable(item: PinyinGroupItem) {
@@ -198,7 +253,35 @@ onMounted(() => {
 
     <!-- TAB 2: Tone Listening Quiz -->
     <template v-else>
-      <section class="cozy-card p-6 sm:p-8 text-center space-y-6">
+      <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit">
+        <button
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+          :class="
+            quizMode === 'single'
+              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+              : 'text-[var(--text-secondary)]'
+          "
+          @click="quizMode = 'single'"
+        >
+          1 слог
+        </button>
+        <button
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+          :class="
+            quizMode === 'pair'
+              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+              : 'text-[var(--text-secondary)]'
+          "
+          @click="quizMode = 'pair'"
+        >
+          Пары тонов (2 слога)
+        </button>
+      </div>
+
+      <!-- SINGLE SYLLABLE QUIZ -->
+      <section v-if="quizMode === 'single'" class="cozy-card p-6 sm:p-8 text-center space-y-6">
         <div class="flex items-center justify-between text-xs text-[var(--text-muted)]">
           <span>Серия: <strong class="text-[var(--text-primary)]">{{ quizStreak }}</strong></span>
           <span v-if="quizTotal > 0">
@@ -279,6 +362,116 @@ onMounted(() => {
           >
             <RotateCw class="w-4 h-4" />
             Следующий звук
+          </button>
+        </div>
+      </section>
+
+      <!-- TWO-SYLLABLE TONE PAIR QUIZ -->
+      <section v-else class="cozy-card p-6 sm:p-8 text-center space-y-6">
+        <div class="flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <span>Серия: <strong class="text-[var(--text-primary)]">{{ quizStreak }}</strong></span>
+          <span v-if="quizTotal > 0">
+            Верно: {{ quizCorrect }} / {{ quizTotal }} ({{ Math.round((quizCorrect / quizTotal) * 100) }}%)
+          </span>
+        </div>
+
+        <div class="space-y-4 py-1">
+          <div class="w-24 h-20 mx-auto rounded-3xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
+            <span v-if="pairEvaluated" class="font-hanzi text-4xl font-medium">
+              {{ currentPair.word }}
+            </span>
+            <AudioLines v-else class="w-9 h-9" />
+          </div>
+
+          <div v-if="pairEvaluated" class="space-y-1.5">
+            <div class="text-2xl font-bold">
+              <ToneText :pinyin="currentPair.pinyin" />
+            </div>
+            <p class="text-sm text-[var(--text-secondary)]">
+              {{ currentPair.word }} — {{ currentPair.meaning }}
+              ({{ currentPair.tones[0] }}-й + {{ currentPair.tones[1] }}-й тон)
+            </p>
+            <p
+              v-if="currentPair.sandhiNote"
+              class="text-xs rounded-xl bg-[var(--amber-soft)] text-[var(--amber)] px-3.5 py-2 max-w-md mx-auto"
+            >
+              {{ currentPair.sandhiNote }}
+            </p>
+          </div>
+          <div v-else>
+            <p class="text-base font-bold">Угадай оба тона в слове</p>
+            <p class="text-xs text-[var(--text-secondary)] mt-0.5">
+              Слоги: <strong>{{ currentPair.base }}</strong> — выбери 1-й и 2-й тон
+            </p>
+          </div>
+
+          <div class="flex items-center justify-center gap-2">
+            <AudioButton :text="currentPair.word" rate="normal" label="Послушать" />
+            <AudioButton :text="currentPair.word" rate="slow" label="Медленно 0.7×" />
+          </div>
+        </div>
+
+        <!-- Two-slot Tone Selectors -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+          <div
+            v-for="slot in ([0, 1] as const)"
+            :key="slot"
+            class="rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] p-3.5 space-y-2.5"
+          >
+            <p class="text-xs font-bold text-center text-[var(--text-secondary)]">
+              {{ slot === 0 ? '1-й слог' : '2-й слог' }}
+              <span class="text-[var(--text-primary)]">({{ currentPair.base.split(' ')[slot] }})</span>
+            </p>
+
+            <div class="grid grid-cols-4 gap-1.5">
+              <button
+                v-for="t in TONE_INFO"
+                :key="t.num"
+                type="button"
+                :disabled="pairEvaluated"
+                class="cozy-btn flex-col py-2.5 px-1 rounded-xl border-2 transition"
+                :class="
+                  !pairEvaluated
+                    ? pickedPair[slot] === t.num
+                      ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                    : t.num === currentPair.tones[slot] || t.num === currentPair.spokenTones?.[slot]
+                      ? 'bg-[var(--sage-soft)] border-[var(--sage)]'
+                      : pickedPair[slot] === t.num
+                        ? 'bg-[var(--accent-soft)] border-[var(--tone-1)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] opacity-45'
+                "
+                @click="selectPairTone(slot, t.num)"
+              >
+                <svg viewBox="0 0 64 44" class="w-9 h-6" :class="`tone-${t.num}`">
+                  <path
+                    :d="t.path"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="4.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span class="text-xs font-bold" :class="`tone-${t.num}`">{{ t.num }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="pairEvaluated" class="space-y-3 pt-1">
+          <p
+            class="text-sm font-bold"
+            :class="pairCorrect ? 'text-[var(--sage)]' : 'text-[var(--tone-1)]'"
+          >
+            {{ pairCorrect ? 'Точно в цель!' : 'Почти! Послушай пару ещё раз на 0.7×' }}
+          </p>
+          <button
+            type="button"
+            class="cozy-btn cozy-btn-primary px-6 py-3 text-sm"
+            @click="nextPair"
+          >
+            <RotateCw class="w-4 h-4" />
+            Следующая пара
           </button>
         </div>
       </section>

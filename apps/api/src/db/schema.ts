@@ -100,6 +100,20 @@ export function initSchema(): void {
 
     CREATE INDEX IF NOT EXISTS idx_daily_phrases_date ON daily_phrases(target_date, is_custom);
 
+    CREATE TABLE IF NOT EXISTS stories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL UNIQUE,
+      title_zh TEXT NOT NULL,
+      title_pinyin TEXT NOT NULL,
+      title_ru TEXT NOT NULL,
+      hsk_level INTEGER NOT NULL DEFAULT 1,
+      sentences_json TEXT NOT NULL,
+      is_custom INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_stories_hsk ON stories(hsk_level, id);
+
     CREATE TABLE IF NOT EXISTS dialogues (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       slug TEXT NOT NULL UNIQUE,

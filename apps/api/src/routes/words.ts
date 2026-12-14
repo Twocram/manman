@@ -1,5 +1,15 @@
+import { createHash } from 'node:crypto';
 import { Elysia, t } from 'elysia';
 import { db } from '../db/schema';
+
+function resolveCustomDeck(deckName?: string): { slug: string; title: string } {
+  const clean = (deckName ?? '').trim().slice(0, 60);
+  if (!clean || clean.toLowerCase() === 'мои слова') {
+    return { slug: 'custom', title: 'Мои слова' };
+  }
+  const hash = createHash('sha1').update(clean.toLowerCase()).digest('hex').slice(0, 8);
+  return { slug: `custom-${hash}`, title: clean };
+}
 
 export interface WordWithProgress {
   id: number;
@@ -165,6 +175,7 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
       }
 
       try {
+        const deck = resolveCustomDeck(body.deckName);
         const res = db
           .prepare(
             `
@@ -175,7 +186,7 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
               example_zh, example_pinyin, example_ru, is_custom
             ) VALUES (
               $hanzi, $pinyin, $translation,
-              'custom', 'Мои слова', 0,
+              $lesson_slug, $lesson_title, 0,
               NULL, $radicals, $mnemonic,
               $example_zh, $example_pinyin, $example_ru, 1
             )
@@ -185,6 +196,8 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
             $hanzi: hanzi,
             $pinyin: pinyin,
             $translation: translation,
+            $lesson_slug: deck.slug,
+            $lesson_title: deck.title,
             $radicals: body.radicals?.trim() ?? '',
             $mnemonic: body.mnemonic?.trim() ?? '',
             $example_zh: body.example_zh?.trim() ?? '',
@@ -222,6 +235,7 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
         hanzi: t.String(),
         pinyin: t.String(),
         translation: t.String(),
+        deckName: t.Optional(t.String()),
         radicals: t.Optional(t.String()),
         mnemonic: t.Optional(t.String()),
         example_zh: t.Optional(t.String()),
@@ -233,6 +247,7 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
   .post(
     '/words/batch',
     ({ body }) => {
+      const deck = resolveCustomDeck(body.deckName);
       const insertWord = db.prepare(`
         INSERT OR IGNORE INTO words (
           hanzi, pinyin, translation,
@@ -241,7 +256,7 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
           example_zh, example_pinyin, example_ru, is_custom
         ) VALUES (
           $hanzi, $pinyin, $translation,
-          'custom', 'Мои слова', 0,
+          $lesson_slug, $lesson_title, 0,
           NULL, $radicals, $mnemonic,
           $example_zh, $example_pinyin, $example_ru, 1
         )
@@ -264,6 +279,8 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
             $hanzi: hanzi,
             $pinyin: pinyin,
             $translation: translation,
+            $lesson_slug: deck.slug,
+            $lesson_title: deck.title,
             $radicals: w.radicals?.trim() ?? '',
             $mnemonic: w.mnemonic?.trim() ?? '',
             $example_zh: w.example_zh?.trim() ?? '',
@@ -280,10 +297,11 @@ export const wordsRoutes = new Elysia({ prefix: '/api' })
       });
 
       tx();
-      return { ok: true, addedCount, skippedCount };
+      return { ok: true, addedCount, skippedCount, deckSlug: deck.slug, deckTitle: deck.title };
     },
     {
       body: t.Object({
+        deckName: t.Optional(t.String()),
         words: t.Array(
           t.Object({
             hanzi: t.String(),

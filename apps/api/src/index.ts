@@ -8,12 +8,14 @@ import { seedDialoguesIfMissing } from './db/seed-dialogues';
 import { seedHsk1IfEmpty } from './db/seed-hsk1';
 import { seedHsk23IfMissing } from './db/seed-hsk23';
 import { seedDailyPhrasesIfEmpty } from './db/seed-phrases';
+import { seedStoriesIfEmpty } from './db/seed-stories';
 import { aiRoutes } from './routes/ai';
 import { authRoutes } from './routes/auth';
 import { dialoguesRoutes } from './routes/dialogues';
 import { hanziRoutes } from './routes/hanzi';
 import { phrasesRoutes } from './routes/phrases';
 import { settingsRoutes } from './routes/settings';
+import { storiesRoutes } from './routes/stories';
 import { studyRoutes } from './routes/study';
 import { ttsRoutes } from './routes/tts';
 import { wordsRoutes } from './routes/words';
@@ -24,6 +26,7 @@ seedHsk1IfEmpty();
 seedHsk23IfMissing();
 seedDialoguesIfMissing();
 seedDailyPhrasesIfEmpty();
+seedStoriesIfEmpty();
 
 const WEB_DIST_DIR = resolve(import.meta.dir, '../../web/dist');
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -54,6 +57,7 @@ const app = new Elysia()
   .use(wordsRoutes)
   .use(studyRoutes)
   .use(dialoguesRoutes)
+  .use(storiesRoutes)
   .use(phrasesRoutes)
   .use(aiRoutes)
   .use(ttsRoutes)

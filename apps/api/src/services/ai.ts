@@ -562,6 +562,108 @@ Rules:
   };
 }
 
+// ================= 6. GRADED READER MINI-STORIES =================
+export interface GeneratedStory {
+  title_zh: string;
+  title_pinyin: string;
+  title_ru: string;
+  sentences: {
+    zh: string;
+    pinyin: string;
+    ru: string;
+    tokens: { text: string; pinyin: string; ru: string; isPunctuation?: boolean }[];
+  }[];
+}
+
+export async function generateGradedStory(params: {
+  hskLevel: 1 | 2 | 3;
+  topic?: string;
+}): Promise<GeneratedStory> {
+  const cfg = assertAiReady();
+
+  // Pull up to 10 words she has recently studied or added herself to weave into the story!
+  const personalWords = db
+    .query<{ hanzi: string; translation: string }, [number]>(
+      `SELECT w.hanzi, w.translation
+       FROM words w
+       LEFT JOIN review_state rs ON rs.word_id = w.id
+       WHERE w.is_custom = 1 OR COALESCE(rs.reps, 0) > 0 OR w.hsk_level = ?
+       ORDER BY w.is_custom DESC, COALESCE(rs.last_reviewed_at, '') DESC, RANDOM()
+       LIMIT 10`
+    )
+    .all(params.hskLevel);
+
+  const vocabHint = personalWords.map((w) => `${w.hanzi} (${w.translation})`).join(', ');
+  const topicText = params.topic ? `Тема: ${params.topic}.` : 'Тема: уютная повседневная мини-история.';
+
+  const parsed = await callJsonChatCompletion<GeneratedStory>(
+    [
+      {
+        role: 'system',
+        content: `You are a warm Mandarin Chinese writer creating a cozy graded mini-story for a Russian-speaking beginner at HSK ${params.hskLevel} level.
+Rules:
+1. Write 4 to 6 short, natural, cozy sentences in Simplified Chinese.
+2. Naturally weave in several of the learner's vocabulary words when appropriate.
+3. For EVERY sentence, split "zh" completely into sequential "tokens" so joining all token.text equals "zh" exactly!
+   - For Chinese word tokens: { "text": "咖啡", "pinyin": "kāfēi", "ru": "кофе" }
+   - For punctuation tokens (，。！？): { "text": "。", "pinyin": "", "ru": "", "isPunctuation": true }
+4. Return ONLY valid JSON:
+{
+  "title_zh": "...",
+  "title_pinyin": "...",
+  "title_ru": "...",
+  "sentences": [
+    {
+      "zh": "...",
+      "pinyin": "...",
+      "ru": "...",
+      "tokens": [ { "text": "...", "pinyin": "...", "ru": "...", "isPunctuation": false } ]
+    }
+  ]
+}`,
+      },
+      {
+        role: 'user',
+        content: `${topicText}\nЖелательно использовать часть этих слов ученицы: ${vocabHint || 'базовые слова HSK ' + params.hskLevel}.`,
+      },
+    ],
+    { model: cfg.chatModel, maxTokens: 2800, temperature: 0.65, timeoutMs: 35_000 }
+  );
+
+  const sentences = Array.isArray(parsed.sentences)
+    ? parsed.sentences
+        .map((s) => ({
+          zh: String(s?.zh ?? '').trim(),
+          pinyin: String(s?.pinyin ?? '').trim(),
+          ru: String(s?.ru ?? '').trim(),
+          tokens: Array.isArray(s?.tokens)
+            ? s.tokens
+                .map((t) => ({
+                  text: String(t?.text ?? ''),
+                  pinyin: String(t?.pinyin ?? '').trim(),
+                  ru: String(t?.ru ?? '').trim(),
+                  isPunctuation: Boolean(t?.isPunctuation) || /^[，。！？、；：""''（）\s.,!?]+$/.test(String(t?.text ?? '')),
+                }))
+                .filter((t) => t.text.length > 0)
+            : [],
+        }))
+        .filter((s) => s.zh && s.ru)
+    : [];
+
+  if (!parsed.title_zh || sentences.length === 0) {
+    throw new AiError('AI_PARSE_ERROR', 'Не удалось составить историю, попробуйте ещё раз', 502);
+  }
+
+  incrementAiUsage('chat');
+
+  return {
+    title_zh: String(parsed.title_zh).trim(),
+    title_pinyin: String(parsed.title_pinyin ?? '').trim(),
+    title_ru: String(parsed.title_ru ?? '').trim(),
+    sentences,
+  };
+}
+
 export class AiError extends Error {
   constructor(
     public code: string,

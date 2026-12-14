@@ -18,6 +18,7 @@ import AudioButton from '@/components/AudioButton.vue';
 import HanziCanvas from '@/components/HanziCanvas.vue';
 import PhotoImportModal from '@/components/PhotoImportModal.vue';
 import PronunciationChecker from '@/components/PronunciationChecker.vue';
+import RadicalsExplorer from '@/components/RadicalsExplorer.vue';
 import ToneText from '@/components/ToneText.vue';
 import WordExplainBox from '@/components/WordExplainBox.vue';
 import { useBodyScrollLock } from '@/composables/useBodyScrollLock';
@@ -25,6 +26,7 @@ import { extractChineseChars } from '@/utils/pinyin';
 
 const router = useRouter();
 
+const dictTab = ref<'words' | 'radicals'>('words');
 const lessons = ref<LessonSummary[]>([]);
 const words = ref<WordItem[]>([]);
 const selectedHsk = ref<string>('1');
@@ -49,6 +51,7 @@ const newWord = ref({
   hanzi: '',
   pinyin: '',
   translation: '',
+  deckName: '',
   radicals: '',
   mnemonic: '',
   example_zh: '',
@@ -128,6 +131,7 @@ async function handleEnrichWord() {
   try {
     const res = await api.enrichWord(input);
     newWord.value = {
+      ...newWord.value,
       hanzi: res.word.hanzi,
       pinyin: res.word.pinyin,
       translation: res.word.translation,
@@ -148,13 +152,17 @@ async function handleCreateWord() {
   addError.value = '';
   adding.value = true;
   try {
-    await api.createWord(newWord.value);
+    const created = await api.createWord({
+      ...newWord.value,
+      deckName: newWord.value.deckName.trim() || undefined,
+    });
     showAddModal.value = false;
     aiPrompt.value = '';
     newWord.value = {
       hanzi: '',
       pinyin: '',
       translation: '',
+      deckName: '',
       radicals: '',
       mnemonic: '',
       example_zh: '',
@@ -162,7 +170,7 @@ async function handleCreateWord() {
       example_ru: '',
     };
     selectedHsk.value = 'custom';
-    selectedLesson.value = 'custom';
+    selectedLesson.value = created.word.lesson_slug;
     await Promise.all([loadLessons(), loadWords()]);
   } catch (err) {
     addError.value = err instanceof Error ? err.message : 'Не удалось добавить слово';
@@ -171,9 +179,9 @@ async function handleCreateWord() {
   }
 }
 
-async function handlePhotoImported() {
+async function handlePhotoImported(payload: { count: number; deckSlug: string }) {
   selectedHsk.value = 'custom';
-  selectedLesson.value = 'custom';
+  selectedLesson.value = payload.deckSlug;
   await Promise.all([loadLessons(), loadWords()]);
 }
 
@@ -198,6 +206,37 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-4">
+    <!-- Top Section Tabs: Dictionary vs Radicals -->
+    <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)] w-fit">
+      <button
+        type="button"
+        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+        :class="
+          dictTab === 'words'
+            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+            : 'text-[var(--text-secondary)]'
+        "
+        @click="dictTab = 'words'"
+      >
+        Словарь и уроки
+      </button>
+      <button
+        type="button"
+        class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+        :class="
+          dictTab === 'radicals'
+            ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+            : 'text-[var(--text-secondary)]'
+        "
+        @click="dictTab = 'radicals'"
+      >
+        Ключи (32)
+      </button>
+    </div>
+
+    <RadicalsExplorer v-if="dictTab === 'radicals'" />
+
+    <template v-else>
     <!-- Top bar: search + add button -->
     <div class="flex items-center gap-2.5">
       <div class="relative flex-1">
@@ -563,6 +602,15 @@ onMounted(async () => {
           </div>
 
           <div>
+            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Папка / набор (необязательно)</label>
+            <input
+              v-model="newWord.deckName"
+              placeholder="Мои слова (или напр. «Урок 3»)"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+
+          <div>
             <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Ассоциация (необязательно)</label>
             <textarea
               v-model="newWord.mnemonic"
@@ -604,5 +652,6 @@ onMounted(async () => {
       @close="showPhotoModal = false"
       @imported="handlePhotoImported"
     />
+    </template>
   </div>
 </template>

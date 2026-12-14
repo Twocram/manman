@@ -2,17 +2,22 @@
 import {
   ArrowRight,
   CheckCircle2,
+  Ear,
   HelpCircle,
+  Languages,
   Lightbulb,
   PenTool,
   RotateCw,
   Sparkles,
+  Type,
+  Volume2,
 } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, type Rating, type WordItem } from '@/api/client';
 import AudioButton from '@/components/AudioButton.vue';
 import PronunciationChecker from '@/components/PronunciationChecker.vue';
+import SentenceBuilder from '@/components/SentenceBuilder.vue';
 import ToneText from '@/components/ToneText.vue';
 import WordExplainBox from '@/components/WordExplainBox.vue';
 import { useSpeech } from '@/composables/useSpeech';
@@ -23,6 +28,8 @@ const router = useRouter();
 const store = useAppStore();
 const { speak } = useSpeech();
 
+const studyTab = ref<'cards' | 'builder'>(route.query.tab === 'builder' ? 'builder' : 'cards');
+const cardStyle = ref<'hanzi' | 'audio' | 'ru'>('hanzi');
 const mode = ref<string>((route.query.mode as string) || 'mixed');
 const lessonSlug = ref<string>((route.query.lesson as string) || '');
 const selectedHsk = ref<string>((route.query.hsk as string) || 'all');
@@ -123,8 +130,24 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 watch(
-  () => [route.query.mode, route.query.lesson],
-  ([newMode, newLesson]) => {
+  () => [currentCard.value?.id, cardStyle.value, studyTab.value],
+  ([id, style, tab]) => {
+    if (tab === 'cards' && style === 'audio' && id && currentCard.value && !revealed.value) {
+      speak(currentCard.value.hanzi, 'normal');
+    }
+  }
+);
+
+watch(
+  () => [route.query.mode, route.query.lesson, route.query.tab],
+  ([newMode, newLesson, newTab]) => {
+    if (newTab === 'builder') {
+      studyTab.value = 'builder';
+      return;
+    }
+    if (newTab === 'cards') {
+      studyTab.value = 'cards';
+    }
     if (typeof newLesson === 'string' && newLesson) {
       lessonSlug.value = newLesson;
       mode.value = 'lesson';
@@ -149,6 +172,90 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="space-y-4">
+    <!-- Top Section Tabs: Flashcards vs Sentence Builder -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]">
+        <button
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+          :class="
+            studyTab === 'cards'
+              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+              : 'text-[var(--text-secondary)]'
+          "
+          @click="studyTab = 'cards'"
+        >
+          Карточки
+        </button>
+        <button
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer"
+          :class="
+            studyTab === 'builder'
+              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
+              : 'text-[var(--text-secondary)]'
+          "
+          @click="studyTab = 'builder'"
+        >
+          Собери фразу
+        </button>
+      </div>
+
+      <!-- Card prompt style selector (Hanzi / Listening / RU -> ZH) -->
+      <div
+        v-if="studyTab === 'cards'"
+        class="flex items-center gap-1 bg-[var(--bg-soft)] p-1 rounded-xl border border-[var(--border-subtle)]"
+      >
+        <button
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+          :class="
+            cardStyle === 'hanzi'
+              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+              : 'text-[var(--text-secondary)]'
+          "
+          title="Показывать иероглиф"
+          @click="cardStyle = 'hanzi'"
+        >
+          <Type class="w-3.5 h-3.5" />
+          <span>Иероглиф</span>
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+          :class="
+            cardStyle === 'audio'
+              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+              : 'text-[var(--text-secondary)]'
+          "
+          title="Угадывать слово на слух"
+          @click="cardStyle = 'audio'"
+        >
+          <Ear class="w-3.5 h-3.5" />
+          <span>На слух</span>
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+          :class="
+            cardStyle === 'ru'
+              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+              : 'text-[var(--text-secondary)]'
+          "
+          title="Вспоминать китайское слово по-русскому"
+          @click="cardStyle = 'ru'"
+        >
+          <Languages class="w-3.5 h-3.5" />
+          <span>RU → ZH</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SENTENCE BUILDER TAB -->
+    <SentenceBuilder v-if="studyTab === 'builder'" />
+
+    <!-- FLASHCARDS TAB -->
+    <template v-else>
     <!-- Mode + HSK selector & progress -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
@@ -286,16 +393,48 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <!-- Front: Hanzi + audio -->
+        <!-- Front: adapts to Hanzi / Audio / RU->ZH mode -->
         <div class="my-6 text-center space-y-4">
-          <div class="font-hanzi text-6xl sm:text-7xl font-medium tracking-wide select-text">
-            {{ currentCard.hanzi }}
-          </div>
+          <!-- Mode 1: Hanzi (or revealed in any mode) -->
+          <template v-if="cardStyle === 'hanzi' || revealed">
+            <div class="font-hanzi text-6xl sm:text-7xl font-medium tracking-wide select-text">
+              {{ currentCard.hanzi }}
+            </div>
 
-          <div class="flex items-center justify-center gap-2">
-            <AudioButton :text="currentCard.hanzi" rate="normal" label="Озвучить" />
-            <AudioButton :text="currentCard.hanzi" rate="slow" label="0.7×" />
-          </div>
+            <div class="flex items-center justify-center gap-2">
+              <AudioButton :text="currentCard.hanzi" rate="normal" label="Озвучить" />
+              <AudioButton :text="currentCard.hanzi" rate="slow" label="0.7×" />
+            </div>
+          </template>
+
+          <!-- Mode 2: Audio-only listening challenge -->
+          <template v-else-if="cardStyle === 'audio'">
+            <button
+              type="button"
+              class="w-24 h-24 mx-auto rounded-3xl bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[#fffdf9] transition flex items-center justify-center shadow-sm cursor-pointer"
+              @click.stop="speak(currentCard.hanzi, 'normal')"
+            >
+              <Volume2 class="w-10 h-10" />
+            </button>
+            <p class="text-sm font-medium text-[var(--text-secondary)]">
+              Послушай и вспомни значение слова
+            </p>
+            <div class="flex items-center justify-center gap-2">
+              <AudioButton :text="currentCard.hanzi" rate="normal" label="Ещё раз" />
+              <AudioButton :text="currentCard.hanzi" rate="slow" label="Медленно 0.7×" />
+            </div>
+          </template>
+
+          <!-- Mode 3: RU -> ZH active recall -->
+          <template v-else>
+            <p class="text-xs uppercase tracking-widest text-[var(--text-muted)]">Как сказать по-китайски?</p>
+            <div class="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] px-2">
+              {{ currentCard.translation }}
+            </div>
+            <p class="text-xs text-[var(--text-secondary)]">
+              Вспомни пиньинь, тон и представь иероглиф
+            </p>
+          </template>
         </div>
 
         <!-- Back: Reveal details -->
@@ -463,6 +602,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </div>
+    </template>
     </template>
   </div>
 </template>

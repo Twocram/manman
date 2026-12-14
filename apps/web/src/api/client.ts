@@ -96,6 +96,32 @@ export interface DialogueItem {
   vocab: DialogueVocab[];
 }
 
+export interface StoryToken {
+  text: string;
+  pinyin: string;
+  ru: string;
+  isPunctuation?: boolean;
+}
+
+export interface StorySentence {
+  zh: string;
+  pinyin: string;
+  ru: string;
+  tokens: StoryToken[];
+}
+
+export interface StoryItem {
+  id: number;
+  slug: string;
+  title_zh: string;
+  title_pinyin: string;
+  title_ru: string;
+  hskLevel: number;
+  isCustom: boolean;
+  sentences: StorySentence[];
+  createdAt?: string;
+}
+
 export interface AiStatus {
   configured: boolean;
   model: string;
@@ -364,6 +390,7 @@ export const api = {
     hanzi: string;
     pinyin: string;
     translation: string;
+    deckName?: string;
     radicals?: string;
     mnemonic?: string;
     example_zh?: string;
@@ -374,10 +401,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  createWordsBatch: (words: ExtractedWord[]) =>
-    request<{ ok: boolean; addedCount: number; skippedCount: number }>('/api/words/batch', {
+  createWordsBatch: (words: ExtractedWord[], deckName?: string) =>
+    request<{
+      ok: boolean;
+      addedCount: number;
+      skippedCount: number;
+      deckSlug: string;
+      deckTitle: string;
+    }>('/api/words/batch', {
       method: 'POST',
-      body: JSON.stringify({ words }),
+      body: JSON.stringify({ words, deckName }),
     }),
   updateWord: (id: number, payload: Partial<WordItem>) =>
     request<{ word: WordItem }>(`/api/words/${id}`, {
@@ -395,6 +428,20 @@ export const api = {
   },
   getDialogue: (slug: string) =>
     cachedGet<{ dialogue: DialogueItem }>(`/api/dialogues/${encodeURIComponent(slug)}`),
+
+  getStories: (hsk?: string) => {
+    const qs = new URLSearchParams();
+    if (hsk && hsk !== 'all') qs.set('hsk', hsk);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return cachedGet<{ stories: StoryItem[] }>(`/api/stories${suffix}`);
+  },
+  generateStory: (hskLevel: number, topic?: string) =>
+    request<{ story: StoryItem }>('/api/stories/generate', {
+      method: 'POST',
+      body: JSON.stringify({ hskLevel, topic }),
+    }),
+  deleteStory: (id: number) =>
+    request<{ ok: boolean }>(`/api/stories/${id}`, { method: 'DELETE' }),
 
   getTodayPhrase: () => cachedGet<{ phrase: DailyPhrase | null }>('/api/phrases/today'),
   getPhrases: () => cachedGet<{ phrases: DailyPhrase[] }>('/api/phrases'),

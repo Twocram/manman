@@ -155,3 +155,47 @@ export const TONE_QUIZ_POOL: ToneQuizItem[] = [
   { char: '冷', pinyin: 'lěng', base: 'leng', tone: 3, meaning: 'холодно' },
   { char: '热', pinyin: 'rè', base: 're', tone: 4, meaning: 'жарко' },
 ];
+
+export interface TonePairQuizItem {
+  word: string;
+  pinyin: string;
+  base: string;
+  /** Lexical tones [first, second] */
+  tones: [1 | 2 | 3 | 4, 1 | 2 | 3 | 4];
+  /** Spoken tones when sandhi applies (e.g. 3+3 sounds like 2+3) */
+  spokenTones?: [1 | 2 | 3 | 4, 1 | 2 | 3 | 4];
+  meaning: string;
+  sandhiNote?: string;
+}
+
+export const TONE_PAIR_QUIZ_POOL: TonePairQuizItem[] = [
+  { word: '今天', pinyin: 'jīntiān', base: 'jin tian', tones: [1, 1], meaning: 'сегодня' },
+  { word: '咖啡', pinyin: 'kāfēi', base: 'ka fei', tones: [1, 1], meaning: 'кофе' },
+  { word: '中国', pinyin: 'Zhōngguó', base: 'zhong guo', tones: [1, 2], meaning: 'Китай' },
+  { word: '星期', pinyin: 'xīngqī', base: 'xing qi', tones: [1, 1], meaning: 'неделя' },
+  { word: '开始', pinyin: 'kāishǐ', base: 'kai shi', tones: [1, 3], meaning: 'начинать' },
+  { word: '高兴', pinyin: 'gāoxìng', base: 'gao xing', tones: [1, 4], meaning: 'радостный' },
+  { word: '天气', pinyin: 'tiānqì', base: 'tian qi', tones: [1, 4], meaning: 'погода' },
+  { word: '明天', pinyin: 'míngtiān', base: 'ming tian', tones: [2, 1], meaning: 'завтра' },
+  { word: '时间', pinyin: 'shíjiān', base: 'shi jian', tones: [2, 1], meaning: 'время' },
+  { word: '学习', pinyin: 'xuéxí', base: 'xue xi', tones: [2, 2], meaning: 'учиться' },
+  { word: '牛奶', pinyin: 'niúnǎi', base: 'niu nai', tones: [2, 3], meaning: 'молоко' },
+  { word: '苹果', pinyin: 'píngguǒ', base: 'ping guo', tones: [2, 3], meaning: 'яблоко' },
+  { word: '学校', pinyin: 'xuéxiào', base: 'xue xiao', tones: [2, 4], meaning: 'школа' },
+  { word: '文化', pinyin: 'wénhuà', base: 'wen hua', tones: [2, 4], meaning: 'культура' },
+  { word: '老师', pinyin: 'lǎoshī', base: 'lao shi', tones: [3, 1], meaning: 'учитель' },
+  { word: '好吃', pinyin: 'hǎochī', base: 'hao chi', tones: [3, 1], meaning: 'вкусный' },
+  { word: '起床', pinyin: 'qǐchuáng', base: 'qi chuang', tones: [3, 2], meaning: 'вставать с постели' },
+  { word: '旅游', pinyin: 'lǚyóu', base: 'lü you', tones: [3, 2], meaning: 'путешествовать' },
+  { word: '好看', pinyin: 'hǎokàn', base: 'hao kan', tones: [3, 4], meaning: 'красивый' },
+  { word: '准备', pinyin: 'zhǔnbèi', base: 'zhun bei', tones: [3, 4], meaning: 'готовиться' },
+  { word: '你好', pinyin: 'nǐ hǎo', base: 'ni hao', tones: [3, 3], spokenTones: [2, 3], meaning: 'привет', sandhiNote: 'Правило 3-го тона: когда два 3-х тона идут подряд (nǐ hǎo), первый звучит как 2-й (ní hǎo)!' },
+  { word: '水果', pinyin: 'shuǐguǒ', base: 'shui guo', tones: [3, 3], spokenTones: [2, 3], meaning: 'фрукты', sandhiNote: 'Два 3-х тона подряд (shuǐguǒ) произносятся как 2-й + 3-й (shuíguǒ)!' },
+  { word: '可以', pinyin: 'kěyǐ', base: 'ke yi', tones: [3, 3], spokenTones: [2, 3], meaning: 'можно', sandhiNote: 'Два 3-х тона подряд (kěyǐ) звучат как 2-й + 3-й (kéyǐ)!' },
+  { word: '上班', pinyin: 'shàngbān', base: 'shang ban', tones: [4, 1], meaning: 'работать' },
+  { word: '问题', pinyin: 'wèntí', base: 'wen ti', tones: [4, 2], meaning: 'вопрос' },
+  { word: '电脑', pinyin: 'diànnǎo', base: 'dian nao', tones: [4, 3], meaning: 'компьютер' },
+  { word: '电影', pinyin: 'diànyǐng', base: 'dian ying', tones: [4, 3], meaning: 'кино' },
+  { word: '再见', pinyin: 'zàijiàn', base: 'zai jian', tones: [4, 4], meaning: 'до свидания' },
+  { word: '现在', pinyin: 'xiànzài', base: 'xian zai', tones: [4, 4], meaning: 'сейчас' },
+];
